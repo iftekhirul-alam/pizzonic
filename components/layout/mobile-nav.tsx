@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { Menu as MenuIcon } from "lucide-react"
 
 import { useAuth } from "@/components/auth/use-auth"
@@ -21,14 +22,17 @@ import { mainNav, roleNav } from "@/lib/site-config"
 
 export function MobileNav() {
   const { user, signOut } = useAuth()
+  const router = useRouter()
   const [open, setOpen] = React.useState(false)
 
   const close = () => setOpen(false)
   const links = user ? [...mainNav, ...roleNav[user.role]] : mainNav
 
-  function handleSignOut() {
-    signOut()
+  async function handleSignOut() {
+    await signOut()
     setOpen(false)
+    router.push("/")
+    router.refresh()
   }
 
   return (

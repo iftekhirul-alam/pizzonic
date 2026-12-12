@@ -1,6 +1,8 @@
 import { ArrowRight, Clock, CreditCard, UtensilsCrossed } from "lucide-react"
 
+import { PizzaCard } from "@/components/pizza/pizza-card"
 import { ButtonLink } from "@/components/ui/button-link"
+import { getPizzas, type ApiPizza } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
 const highlights = [
@@ -24,7 +26,16 @@ const highlights = [
   },
 ]
 
-export default function HomePage() {
+export default async function HomePage() {
+  let featured: ApiPizza[] = []
+
+  try {
+    featured = (await getPizzas({ limit: 3 })).data
+  } catch {
+    // The menu page shows a full error state; the home page just skips the
+    // featured section when the API is offline.
+  }
+
   return (
     <>
       <section className="border-b bg-gradient-to-b from-primary/10 via-highlight/5 to-transparent">
@@ -64,6 +75,55 @@ export default function HomePage() {
             </p>
           </div>
         ))}
+      </section>
+
+      {featured.length > 0 ? (
+        <section className="mx-auto w-full max-w-6xl px-4 pb-16">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">
+                Straight from the oven
+              </h2>
+              <p className="mt-1 text-muted-foreground">
+                A few favourites from today&apos;s menu.
+              </p>
+            </div>
+            <ButtonLink href="/menu" variant="outline" size="sm">
+              See the full menu
+              <ArrowRight />
+            </ButtonLink>
+          </div>
+
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((pizza) => (
+              <PizzaCard key={pizza.id} pizza={pizza} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="mx-auto w-full max-w-6xl px-4 pb-20">
+        <div className="rounded-2xl bg-foreground px-6 py-10 text-center text-background md:px-12">
+          <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
+            Hungry yet?
+          </h2>
+          <p className="mx-auto mt-2 max-w-xl text-background/70">
+            Browse every pizza, filter by what you fancy and have it delivered
+            while it is still hot.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <ButtonLink href="/menu" variant="secondary">
+              Browse the menu
+            </ButtonLink>
+            <ButtonLink
+              href="/sign-up"
+              variant="outline"
+              className="border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background"
+            >
+              Create an account
+            </ButtonLink>
+          </div>
+        </div>
       </section>
     </>
   )

@@ -1,27 +1,26 @@
 "use client"
 
-import * as React from "react"
+import { authClient } from "@/lib/auth-client"
+import { toAuthUser, type AuthUser } from "@/lib/auth-types"
 
-import {
-  getServerSnapshot,
-  getSnapshot,
-  signIn,
-  signOut,
-  subscribe,
-} from "@/lib/auth-store"
-
-export type { AuthUser, UserRole } from "@/lib/auth-store"
+export type { AuthUser, UserRole } from "@/lib/auth-types"
 
 /**
- * Read the current session from anywhere in the client tree. Every consumer
- * re-renders the moment `signIn` or `signOut` is called.
+ * Read the real Better Auth session from anywhere in the client tree.
+ * `signOut` clears the cookie and the shared session store re-renders every
+ * consumer, so the navbar switches back immediately.
  */
 export function useAuth() {
-  const user = React.useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot
-  )
+  const { data, isPending, refetch } = authClient.useSession()
 
-  return { user, signIn, signOut }
+  const user: AuthUser | null = data?.user ? toAuthUser(data.user) : null
+
+  async function signOut() {
+    await authClient.signOut()
+    // signOut clears the cookie, but the shared session store is not always
+    // updated by the client, so pull the (now empty) session explicitly.
+    await refetch()
+  }
+
+  return { user, isLoading: isPending, signOut }
 }

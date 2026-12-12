@@ -39,7 +39,14 @@ function ThemeHotkey() {
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat) {
+      // Not every "keydown" that reaches window is a real keyboard event.
+      // Synthesised events (dev tools, extensions, automation) can arrive
+      // without `key`, so check before touching it.
+      if (!(event instanceof KeyboardEvent) || typeof event.key !== "string") {
+        return
+      }
+
+      if (event.defaultPrevented || event.repeat || event.isComposing) {
         return
       }
 

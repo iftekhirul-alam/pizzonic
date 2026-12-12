@@ -1,4 +1,4 @@
-import type { UserRole } from "@/lib/auth-store"
+import type { UserRole } from "@/lib/auth-types"
 
 /**
  * Single source of truth for anything that appears in more than one place

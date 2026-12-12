@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { ChevronDown, LayoutDashboard, LogOut, Settings } from "lucide-react"
 
 import { useAuth } from "@/components/auth/use-auth"
-import type { AuthUser } from "@/lib/auth-store"
+import type { AuthUser } from "@/lib/auth-types"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,9 +33,10 @@ export function UserMenu({ user }: { user: AuthUser }) {
   // Admins land on the dashboard, customers on their account area.
   const dashboardHref = user.role === "admin" ? "/dashboard" : "/account"
 
-  function handleSignOut() {
-    signOut()
+  async function handleSignOut() {
+    await signOut()
     router.push("/")
+    router.refresh()
   }
 
   return (

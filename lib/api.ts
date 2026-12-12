@@ -1,0 +1,125 @@
+/**
+ * Typed access to the pizzonic-server REST API.
+ *
+ * These helpers run in Server Components, so the browser never talks to the
+ * API for catalogue data. Auth is the exception: Better Auth is called from the
+ * browser with the session cookie.
+ */
+
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+).replace(/\/+$/, "")
+
+export type ApiCategory = {
+  id: string
+  name: string
+  slug: string
+  description: string
+  imageUrl: string
+  sortOrder: number
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type ApiPizza = {
+  id: string
+  name: string
+  slug: string
+  description: string
+  imageUrl: string
+  price: number
+  categoryId: string
+  category?: Pick<ApiCategory, "id" | "name" | "slug">
+  ingredients: string[]
+  isAvailable: boolean
+  isVegetarian: boolean
+  isSpicy: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type PaginationMeta = {
+  page: number
+  limit: number
+  total: number
+  pages: number
+}
+
+export type ApiIssue = {
+  path: string
+  message: string
+}
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly issues: ApiIssue[]
+
+  constructor(message: string, status: number, issues: ApiIssue[] = []) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+    this.issues = issues
+  }
+}
+
+type Envelope<T> = { data: T }
+type ListEnvelope<T> = { data: T[]; meta: PaginationMeta }
+
+async function request<T>(path: string): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  })
+
+  const payload = (await response.json().catch(() => null)) as
+    | { error?: { message?: string; issues?: ApiIssue[] } }
+    | null
+
+  if (!response.ok) {
+    throw new ApiError(
+      payload?.error?.message ?? `Request failed with status ${response.status}`,
+      response.status,
+      payload?.error?.issues ?? []
+    )
+  }
+
+  return payload as T
+}
+
+export async function getCategories(): Promise<ApiCategory[]> {
+  const { data } = await request<Envelope<ApiCategory[]>>("/api/categories")
+  return data
+}
+
+export type PizzaQuery = {
+  search?: string
+  category?: string
+  available?: boolean
+  page?: number
+  limit?: number
+}
+
+export async function getPizzas(
+  query: PizzaQuery = {}
+): Promise<ListEnvelope<ApiPizza>> {
+  const params = new URLSearchParams()
+
+  if (query.search) params.set("search", query.search)
+  if (query.category) params.set("category", query.category)
+  if (query.available !== undefined) {
+    params.set("available", String(query.available))
+  }
+  if (query.page) params.set("page", String(query.page))
+  if (query.limit) params.set("limit", String(query.limit))
+
+  const suffix = params.size > 0 ? `?${params.toString()}` : ""
+  return request<ListEnvelope<ApiPizza>>(`/api/pizzas${suffix}`)
+}
+
+export function formatPrice(price: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(price)
+}

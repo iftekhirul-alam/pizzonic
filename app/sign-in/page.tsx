@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { DemoAuthActions } from "@/components/auth/demo-auth-actions"
+import { SignInForm } from "@/components/auth/sign-in-form"
 import { ButtonLink } from "@/components/ui/button-link"
 
 export const metadata: Metadata = { title: "Sign In" }
@@ -12,21 +12,16 @@ export default function SignInPage() {
         Sign in to Pizzonic
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Real authentication arrives together with the server. For now, pick a
-        demo account to watch the navbar update instantly.
+        Welcome back. Sign in to order, track deliveries and manage your account.
       </p>
 
-      <div className="mt-8">
-        <DemoAuthActions />
+      <div className="mt-8 rounded-xl border bg-card p-6 shadow-sm">
+        <SignInForm />
       </div>
 
       <p className="mt-8 text-sm text-muted-foreground">
         New here?{" "}
-        <ButtonLink
-          href="/sign-up"
-          variant="link"
-          className="h-auto p-0"
-        >
+        <ButtonLink href="/sign-up" variant="link" className="h-auto p-0">
           Create an account
         </ButtonLink>
       </p>

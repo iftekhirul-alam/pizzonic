@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { DemoAuthActions } from "@/components/auth/demo-auth-actions"
+import { SignUpForm } from "@/components/auth/sign-up-form"
 import { ButtonLink } from "@/components/ui/button-link"
 
 export const metadata: Metadata = { title: "Sign Up" }
@@ -12,12 +12,12 @@ export default function SignUpPage() {
         Create your account
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Account creation is not wired up yet. Use a demo account below to see how
-        the signed-in navbar behaves.
+        Save your details, reorder favourites and follow every delivery from the
+        oven to your door.
       </p>
 
-      <div className="mt-8">
-        <DemoAuthActions />
+      <div className="mt-8 rounded-xl border bg-card p-6 shadow-sm">
+        <SignUpForm />
       </div>
 
       <p className="mt-8 text-sm text-muted-foreground">

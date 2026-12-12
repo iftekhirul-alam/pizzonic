@@ -11,7 +11,7 @@ import { ButtonLink } from "@/components/ui/button-link"
 import { mainNav, roleNav } from "@/lib/site-config"
 
 export function Navbar() {
-  const { user } = useAuth()
+  const { user, isLoading } = useAuth()
 
   const links = user ? [...mainNav, ...roleNav[user.role]] : mainNav
 
@@ -29,7 +29,12 @@ export function Navbar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1">
-          {user ? (
+          {isLoading ? (
+            <div
+              aria-hidden="true"
+              className="hidden h-8 w-24 animate-pulse rounded-md bg-muted sm:block"
+            />
+          ) : user ? (
             <UserMenu user={user} />
           ) : (
             <div className="hidden items-center gap-2 sm:flex">
