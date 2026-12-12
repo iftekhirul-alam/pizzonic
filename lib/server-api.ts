@@ -2,9 +2,12 @@ import { cookies } from "next/headers"
 
 import {
   ApiError,
+  type ApiAdminUser,
+  type ApiOrder,
   type ApiPizza,
   type ApiVendorApplication,
   type ApiVendorProfile,
+  type OrderStatus,
   type VendorApplicationStatus,
 } from "@/lib/api"
 import { API_URL } from "@/lib/api-url"
@@ -75,6 +78,43 @@ export async function getVendorProfile(): Promise<ApiVendorProfile> {
 export async function getVendorPizzas(): Promise<ApiPizza[]> {
   const { data } = await serverApiGet<{ data: ApiPizza[] }>(
     "/api/pizzas?mine=true&limit=100"
+  )
+
+  return data
+}
+
+/** Orders visible to the signed-in user (customer, vendor, or admin). */
+export async function getOrders(status?: OrderStatus): Promise<ApiOrder[]> {
+  const suffix = status ? `?status=${status}` : ""
+  const { data } = await serverApiGet<{ data: ApiOrder[] }>(
+    `/api/orders${suffix}`
+  )
+
+  return data
+}
+
+/** A single order; the API checks ownership before returning it. */
+export async function getOrder(id: string): Promise<ApiOrder> {
+  const { data } = await serverApiGet<{ data: ApiOrder }>(`/api/orders/${id}`)
+
+  return data
+}
+
+/** Admin user directory, optionally narrowed by search and role. */
+export async function getAdminUsers({
+  search,
+  role,
+}: {
+  search?: string
+  role?: string
+} = {}): Promise<ApiAdminUser[]> {
+  const params = new URLSearchParams()
+  if (search) params.set("search", search)
+  if (role) params.set("role", role)
+
+  const suffix = params.size > 0 ? `?${params.toString()}` : ""
+  const { data } = await serverApiGet<{ data: ApiAdminUser[] }>(
+    `/api/admin/users${suffix}`
   )
 
   return data

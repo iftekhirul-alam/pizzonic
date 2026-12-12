@@ -1,34 +1,79 @@
 import type { Metadata } from "next"
+import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 
-import {
-  ComingSoon,
-  DashboardShell,
-} from "@/components/dashboard/dashboard-shell"
+import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { ButtonLink } from "@/components/ui/button-link"
+import {
+  formatPrice,
+  getPizzas,
+  type ApiAdminUser,
+  type ApiOrder,
+  type ApiPizza,
+} from "@/lib/api"
+import { getAdminUsers, getOrders } from "@/lib/server-api"
 import { requireRole } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Admin Dashboard" }
 
-const upcoming = [
-  {
-    title: "Registered users",
-    description:
-      "Search customers and vendors, promote a user to vendor, or ban an account.",
-  },
-  {
-    title: "Published menu",
-    description:
-      "Review every pizza and category across restaurants before it goes live.",
-  },
-  {
-    title: "Platform transactions",
-    description:
-      "Orders, payouts and subscription payments across the whole platform.",
-  },
-]
-
 export default async function AdminDashboardPage() {
   const user = await requireRole(["admin"], "/admin")
+
+  let users: ApiAdminUser[] = []
+  let pizzas: ApiPizza[] = []
+  let orders: ApiOrder[] = []
+  let loadError = false
+
+  try {
+    const [loadedUsers, loadedPizzas, loadedOrders] = await Promise.all([
+      getAdminUsers(),
+      getPizzas({ limit: 100 }),
+      getOrders(),
+    ])
+    users = loadedUsers
+    pizzas = loadedPizzas.data
+    orders = loadedOrders
+  } catch {
+    loadError = true
+  }
+
+  const customers = users.filter((entry) => entry.role === "customer").length
+  const vendors = users.filter((entry) => entry.roles.includes("vendor")).length
+  const pendingOrders = orders.filter(
+    (order) => order.status === "pending"
+  ).length
+  const gross = Math.round(
+    orders
+      .filter(
+        (order) =>
+          order.status !== "rejected" && order.status !== "cancelled"
+      )
+      .reduce((sum, order) => sum + order.total, 0) * 100
+  ) / 100
+
+  const sections = [
+    {
+      href: "/admin/users",
+      title: "Registered users",
+      description:
+        "Approve restaurant applications, search customers and vendors, suspend an account or close a restaurant.",
+      meta: `${users.length} account${users.length === 1 ? "" : "s"}`,
+    },
+    {
+      href: "/admin/menu",
+      title: "Published menu",
+      description:
+        "Review every pizza across the platform, fix listings and take items off sale.",
+      meta: `${pizzas.length} item${pizzas.length === 1 ? "" : "s"}`,
+    },
+    {
+      href: "/admin/transactions",
+      title: "Platform transactions",
+      description:
+        "Every order across every vendor, with revenue and the current fulfilment state.",
+      meta: `${orders.length} order${orders.length === 1 ? "" : "s"}`,
+    },
+  ]
 
   return (
     <DashboardShell
@@ -36,18 +81,70 @@ export default async function AdminDashboardPage() {
       title={`Welcome, ${user.name.split(" ")[0]}`}
       description="Platform-wide control: people, published menus and money."
       actions={
-        <>
-          <ButtonLink href="/admin/users">Users</ButtonLink>
-          <ButtonLink href="/admin/menu" variant="outline">
-            Menu
-          </ButtonLink>
-          <ButtonLink href="/admin/transactions" variant="outline">
-            Transactions
-          </ButtonLink>
-        </>
+        <ButtonLink href="/admin/users">Review applications</ButtonLink>
       }
     >
-      <ComingSoon items={upcoming} />
+      {loadError ? (
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          Could not load platform data. Is pizzonic-server running on port 8000?
+        </p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Customers" value={String(customers)} />
+          <Stat label="Vendors" value={String(vendors)} />
+          <Stat
+            label="Pending orders"
+            value={String(pendingOrders)}
+            highlight={pendingOrders > 0}
+          />
+          <Stat label="Gross value" value={formatPrice(gross)} />
+        </div>
+      )}
+
+      <div className="mt-8 grid gap-4 md:grid-cols-3">
+        {sections.map((section) => (
+          <Link
+            key={section.href}
+            href={section.href}
+            className="group rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+          >
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {section.meta}
+            </p>
+            <h2 className="mt-1 flex items-center justify-between gap-2 font-medium">
+              {section.title}
+              <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {section.description}
+            </p>
+          </Link>
+        ))}
+      </div>
     </DashboardShell>
+  )
+}
+
+function Stat({
+  label,
+  value,
+  highlight = false,
+}: {
+  label: string
+  value: string
+  highlight?: boolean
+}) {
+  return (
+    <div className="rounded-xl border bg-card p-5 shadow-sm">
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        {label}
+      </p>
+      <p className={highlight ? "mt-1 font-semibold text-destructive" : "mt-1 font-semibold"}>
+        {value}
+      </p>
+    </div>
   )
 }

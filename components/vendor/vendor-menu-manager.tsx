@@ -33,13 +33,17 @@ export function VendorMenuManager({
   categories,
   plan,
   menuLimit,
+  variant = "vendor",
 }: {
   pizzas: ApiPizza[]
   categories: ApiCategory[]
   plan: VendorPlan
   menuLimit: number | null
+  /** Admins see every pizza, including house items and other vendors'. */
+  variant?: "vendor" | "admin"
 }) {
   const router = useRouter()
+  const isAdmin = variant === "admin"
   const [formOpen, setFormOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<ApiPizza | null>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
@@ -117,7 +121,13 @@ export function VendorMenuManager({
   }
 
   async function remove(pizza: ApiPizza) {
-    if (!window.confirm(`Delete "${pizza.name}" from your menu?`)) {
+    if (
+      !window.confirm(
+        isAdmin
+          ? `Delete "${pizza.name}" from the public menu?`
+          : `Delete "${pizza.name}" from your menu?`
+      )
+    ) {
       return
     }
 
@@ -153,13 +163,15 @@ export function VendorMenuManager({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {menuLimit === null
-            ? `${pizzas.length} item${pizzas.length === 1 ? "" : "s"} · unlimited on Premium.`
-            : `${pizzas.length} of ${menuLimit} items used on the Free plan.`}
+          {isAdmin
+            ? `${pizzas.length} item${pizzas.length === 1 ? "" : "s"} live across the platform.`
+            : menuLimit === null
+              ? `${pizzas.length} item${pizzas.length === 1 ? "" : "s"} · unlimited on Premium.`
+              : `${pizzas.length} of ${menuLimit} items used on the Free plan.`}
         </p>
 
         <div className="flex items-center gap-2">
-          {atLimit ? (
+          {atLimit && !isAdmin ? (
             <ButtonLink href="/vendor#subscription" size="sm">
               <Sparkles />
               Upgrade for unlimited
@@ -337,9 +349,13 @@ export function VendorMenuManager({
 
       {pizzas.length === 0 ? (
         <div className="rounded-xl border border-dashed p-8 text-center">
-          <p className="font-medium">Your menu is empty</p>
+          <p className="font-medium">
+            {isAdmin ? "The menu is empty" : "Your menu is empty"}
+          </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Add your first pizza so customers can order from you.
+            {isAdmin
+              ? "Add a house pizza, or approve a vendor so their menu goes live."
+              : "Add your first pizza so customers can order from you."}
           </p>
         </div>
       ) : (
@@ -367,6 +383,15 @@ export function VendorMenuManager({
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {pizza.category?.name ?? "Uncategorised"} ·{" "}
                   {formatPrice(pizza.price)}
+                  {isAdmin ? (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {pizza.vendor
+                        ? `from ${pizza.vendor.restaurantName}`
+                        : "house menu"}
+                    </>
+                  ) : null}
                 </p>
               </div>
 
@@ -394,7 +419,7 @@ export function VendorMenuManager({
         </ul>
       )}
 
-      {plan === "free" && pizzas.length >= FREE_MENU_LIMIT ? (
+      {!isAdmin && plan === "free" && pizzas.length >= FREE_MENU_LIMIT ? (
         <p className="rounded-md border border-highlight/40 bg-highlight/10 px-3 py-2 text-sm">
           Free plan limit reached ({FREE_MENU_LIMIT} items). Premium removes the
           limit and features your pizzas on the home page.

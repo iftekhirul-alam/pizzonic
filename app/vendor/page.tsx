@@ -1,48 +1,48 @@
 import type { Metadata } from "next"
 
-import {
-  ComingSoon,
-  DashboardShell,
-} from "@/components/dashboard/dashboard-shell"
+import { DashboardShell } from "@/components/dashboard/dashboard-shell"
+import { OrderStatusBadge } from "@/components/orders/order-status-badge"
 import { SubscriptionPanel } from "@/components/vendor/subscription-panel"
 import { VendorProfileForm } from "@/components/vendor/vendor-profile-form"
 import { ButtonLink } from "@/components/ui/button-link"
-import type { ApiPizza, ApiVendorProfile } from "@/lib/api"
-import { getVendorPizzas, getVendorProfile } from "@/lib/server-api"
+import {
+  formatPrice,
+  type ApiOrder,
+  type ApiPizza,
+  type ApiVendorProfile,
+} from "@/lib/api"
+import { formatDate, orderNumber } from "@/lib/format"
+import {
+  getOrders,
+  getVendorPizzas,
+  getVendorProfile,
+} from "@/lib/server-api"
 import { requireRole } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Vendor Dashboard" }
-
-const upcoming = [
-  {
-    title: "Incoming orders",
-    description:
-      "See new orders as they arrive and accept or reject them with a reason.",
-  },
-  {
-    title: "Opening hours",
-    description:
-      "Tell customers when you are taking orders, so the checkout can respect it.",
-  },
-]
 
 export default async function VendorDashboardPage() {
   const user = await requireRole(["vendor"], "/vendor")
 
   let profile: ApiVendorProfile | null = null
   let pizzas: ApiPizza[] = []
+  let orders: ApiOrder[] = []
   let loadError = false
 
   try {
-    const [loadedProfile, loadedPizzas] = await Promise.all([
+    const [loadedProfile, loadedPizzas, loadedOrders] = await Promise.all([
       getVendorProfile(),
       getVendorPizzas(),
+      getOrders(),
     ])
     profile = loadedProfile
     pizzas = loadedPizzas
+    orders = loadedOrders
   } catch {
     loadError = true
   }
+
+  const pendingOrders = orders.filter((order) => order.status === "pending").length
 
   return (
     <DashboardShell
@@ -52,8 +52,8 @@ export default async function VendorDashboardPage() {
       actions={
         <>
           <ButtonLink href="/vendor/menu">Manage menu</ButtonLink>
-          <ButtonLink href="/menu" variant="outline">
-            View public menu
+          <ButtonLink href="/vendor/orders" variant="outline">
+            Orders{pendingOrders > 0 ? ` (${pendingOrders})` : ""}
           </ButtonLink>
         </>
       }
@@ -68,11 +68,16 @@ export default async function VendorDashboardPage() {
         </p>
       ) : (
         <div className="space-y-8">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Restaurant" value={profile.restaurantName} />
             <Stat
               label="Menu items"
               value={`${pizzas.length}${profile.plan === "premium" ? "" : " / 5"}`}
+            />
+            <Stat
+              label="Pending orders"
+              value={String(pendingOrders)}
+              highlight={pendingOrders > 0}
             />
             <Stat
               label="Plan"
@@ -95,7 +100,52 @@ export default async function VendorDashboardPage() {
             </div>
           </section>
 
-          <ComingSoon items={upcoming} />
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-medium">Latest orders</h2>
+              <ButtonLink href="/vendor/orders" variant="outline" size="sm">
+                All orders
+              </ButtonLink>
+            </div>
+
+            {orders.length === 0 ? (
+              <div className="mt-3 rounded-xl border border-dashed p-8 text-center">
+                <p className="font-medium">No orders yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Orders for your restaurant will appear here as soon as
+                  customers check out.
+                </p>
+              </div>
+            ) : (
+              <ul className="mt-3 divide-y rounded-xl border bg-card shadow-sm">
+                {orders.slice(0, 4).map((order) => (
+                  <li
+                    key={order.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-medium">
+                          {orderNumber(order.id)}
+                        </p>
+                        <OrderStatusBadge status={order.status} />
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {order.customerName} · delivery{" "}
+                        {formatDate(order.deliveryDate)} ·{" "}
+                        {order.items
+                          .map((item) => `${item.quantity}× ${item.name}`)
+                          .join(", ")}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold text-brand">
+                      {formatPrice(order.total)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       )}
     </DashboardShell>

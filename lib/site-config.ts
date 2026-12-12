@@ -21,6 +21,8 @@ export const siteConfig = {
 export type NavLink = {
   title: string
   href: string
+  /** Dashboard roots use exact matching so sibling pages highlight alone. */
+  exact?: boolean
 }
 
 /** Links every visitor sees, signed in or not. */
@@ -32,15 +34,16 @@ export const mainNav: NavLink[] = [
 /** Extra links a signed-in user only sees for their own role. */
 export const roleNav: Record<UserRole, NavLink[]> = {
   customer: [
-    { title: "Dashboard", href: "/dashboard" },
+    { title: "Dashboard", href: "/dashboard", exact: true },
     { title: "My Orders", href: "/orders" },
   ],
   vendor: [
-    { title: "Vendor Dashboard", href: "/vendor" },
+    { title: "Vendor Dashboard", href: "/vendor", exact: true },
+    { title: "Orders", href: "/vendor/orders" },
     { title: "Menu Manager", href: "/vendor/menu" },
   ],
   admin: [
-    { title: "Admin Dashboard", href: "/admin" },
+    { title: "Admin Dashboard", href: "/admin", exact: true },
     { title: "Menu Manager", href: "/admin/menu" },
     { title: "Users", href: "/admin/users" },
     { title: "Transactions", href: "/admin/transactions" },

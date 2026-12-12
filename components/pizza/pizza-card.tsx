@@ -1,4 +1,5 @@
 import Image from "next/image"
+import Link from "next/link"
 import { Flame, Leaf, Pizza as PizzaIcon, Sparkles } from "lucide-react"
 
 import { formatPrice, type ApiPizza } from "@/lib/api"
@@ -6,7 +7,11 @@ import { cn } from "@/lib/utils"
 
 export function PizzaCard({ pizza }: { pizza: ApiPizza }) {
   return (
-    <article className="group overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md">
+    <Link
+      href={`/menu/${pizza.slug}`}
+      className="group block overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md"
+      aria-label={`View ${pizza.name}`}
+    >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {pizza.imageUrl ? (
           <Image
@@ -85,6 +90,6 @@ export function PizzaCard({ pizza }: { pizza: ApiPizza }) {
           </span>
         </div>
       </div>
-    </article>
+    </Link>
   )
 }

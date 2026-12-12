@@ -67,6 +67,7 @@ export function MobileNav() {
               key={link.href}
               href={link.href}
               title={link.title}
+              exact={link.exact}
               onClick={close}
               className="px-3 py-2.5"
             />

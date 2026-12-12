@@ -5,3 +5,8 @@ export function formatDate(value: string) {
     timeZone: "UTC",
   }).format(new Date(value))
 }
+
+/** Short, human-friendly reference for an order id. */
+export function orderNumber(id: string) {
+  return `#${id.slice(-6).toUpperCase()}`
+}

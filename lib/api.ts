@@ -7,6 +7,7 @@
  */
 
 import { API_URL } from "@/lib/api-url"
+import type { UserRole } from "@/lib/auth-types"
 
 export type ApiCategory = {
   id: string
@@ -43,6 +44,57 @@ export type ApiPizza = {
 }
 
 export type VendorPlan = "free" | "premium"
+
+/** Admin view of a Better Auth account, with roles already normalised. */
+export type ApiAdminUser = {
+  id: string
+  name: string
+  email: string
+  image: string | null
+  roles: UserRole[]
+  role: UserRole
+  banned: boolean
+  createdAt: string
+}
+
+export const ORDER_STATUSES = [
+  "pending",
+  "accepted",
+  "preparing",
+  "out_for_delivery",
+  "delivered",
+  "rejected",
+  "cancelled",
+] as const
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number]
+
+export type ApiOrderItem = {
+  pizzaId: string
+  name: string
+  price: number
+  quantity: number
+  imageUrl: string
+}
+
+/** An order snapshots item names and prices so old receipts stay accurate. */
+export type ApiOrder = {
+  id: string
+  userId: string
+  customerName: string
+  customerEmail: string
+  vendorId: string | null
+  items: ApiOrderItem[]
+  total: number
+  status: OrderStatus
+  deliveryDate: string
+  address: string
+  phone: string
+  notes: string
+  history: { status: OrderStatus; at: string; by: string | null }[]
+  createdAt: string
+  updatedAt: string
+}
 
 /** A vendor's restaurant profile, created when their application is approved. */
 export type ApiVendorProfile = {
@@ -160,6 +212,15 @@ export async function getPizzas(
 
   const suffix = params.size > 0 ? `?${params.toString()}` : ""
   return request<ListEnvelope<ApiPizza>>(`/api/pizzas${suffix}`)
+}
+
+/** One pizza by id or slug. */
+export async function getPizza(idOrSlug: string): Promise<ApiPizza> {
+  const { data } = await request<Envelope<ApiPizza>>(
+    `/api/pizzas/${encodeURIComponent(idOrSlug)}`
+  )
+
+  return data
 }
 
 export function formatPrice(price: number) {

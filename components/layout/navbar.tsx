@@ -24,7 +24,12 @@ export function Navbar() {
 
         <nav aria-label="Main" className="hidden items-center gap-0.5 md:flex">
           {links.map((link) => (
-            <NavLink key={link.href} href={link.href} title={link.title} />
+            <NavLink
+              key={link.href}
+              href={link.href}
+              title={link.title}
+              exact={link.exact}
+            />
           ))}
         </nav>
 
