@@ -33,6 +33,27 @@ export type ApiPizza = {
   isAvailable: boolean
   isVegetarian: boolean
   isSpicy: boolean
+  /** `null` for the house menu (seeded / admin-created items). */
+  vendorId: string | null
+  /** Derived on read from the owner's subscription plan. */
+  isPremium: boolean
+  vendor: { restaurantName: string; plan: VendorPlan } | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type VendorPlan = "free" | "premium"
+
+/** A vendor's restaurant profile, created when their application is approved. */
+export type ApiVendorProfile = {
+  id: string
+  userId: string
+  restaurantName: string
+  description: string
+  address: string
+  phone: string
+  plan: VendorPlan
+  premiumSince: string | null
   createdAt: string
   updatedAt: string
 }
@@ -116,6 +137,7 @@ export type PizzaQuery = {
   search?: string
   category?: string
   available?: boolean
+  featured?: boolean
   page?: number
   limit?: number
 }
@@ -129,6 +151,9 @@ export async function getPizzas(
   if (query.category) params.set("category", query.category)
   if (query.available !== undefined) {
     params.set("available", String(query.available))
+  }
+  if (query.featured !== undefined) {
+    params.set("featured", String(query.featured))
   }
   if (query.page) params.set("page", String(query.page))
   if (query.limit) params.set("limit", String(query.limit))

@@ -2,7 +2,9 @@ import { cookies } from "next/headers"
 
 import {
   ApiError,
+  type ApiPizza,
   type ApiVendorApplication,
+  type ApiVendorProfile,
   type VendorApplicationStatus,
 } from "@/lib/api"
 import { API_URL } from "@/lib/api-url"
@@ -58,4 +60,22 @@ export async function getVendorApplications(
 export async function getOwnVendorApplication(): Promise<ApiVendorApplication | null> {
   const [application] = await getVendorApplications()
   return application ?? null
+}
+
+/** The signed-in vendor's restaurant profile (server creates it on demand). */
+export async function getVendorProfile(): Promise<ApiVendorProfile> {
+  const { data } = await serverApiGet<{ data: ApiVendorProfile }>(
+    "/api/vendor/profile"
+  )
+
+  return data
+}
+
+/** Only the pizzas owned by the signed-in vendor. */
+export async function getVendorPizzas(): Promise<ApiPizza[]> {
+  const { data } = await serverApiGet<{ data: ApiPizza[] }>(
+    "/api/pizzas?mine=true&limit=100"
+  )
+
+  return data
 }

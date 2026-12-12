@@ -28,9 +28,14 @@ const highlights = [
 
 export default async function HomePage() {
   let featured: ApiPizza[] = []
+  let premiumPicks = false
 
   try {
-    featured = (await getPizzas({ limit: 3 })).data
+    const promoted = await getPizzas({ featured: true, limit: 3 })
+    premiumPicks = promoted.data.length > 0
+    featured = premiumPicks
+      ? promoted.data
+      : (await getPizzas({ limit: 3 })).data
   } catch {
     // The menu page shows a full error state; the home page just skips the
     // featured section when the API is offline.
@@ -82,10 +87,14 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">
-                Straight from the oven
+                {premiumPicks
+                  ? "Featured from Premium kitchens"
+                  : "Straight from the oven"}
               </h2>
               <p className="mt-1 text-muted-foreground">
-                A few favourites from today&apos;s menu.
+                {premiumPicks
+                  ? "Promoted spots from restaurants on the Premium plan."
+                  : "A few favourites from today's menu."}
               </p>
             </div>
             <ButtonLink href="/menu" variant="outline" size="sm">

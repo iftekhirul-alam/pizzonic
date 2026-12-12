@@ -1,5 +1,5 @@
 import Image from "next/image"
-import { Flame, Leaf, Pizza as PizzaIcon } from "lucide-react"
+import { Flame, Leaf, Pizza as PizzaIcon, Sparkles } from "lucide-react"
 
 import { formatPrice, type ApiPizza } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -27,6 +27,13 @@ export function PizzaCard({ pizza }: { pizza: ApiPizza }) {
             Sold out
           </span>
         ) : null}
+
+        {pizza.isPremium ? (
+          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-highlight px-2.5 py-1 text-xs font-semibold text-highlight-foreground shadow-sm">
+            <Sparkles className="size-3" aria-hidden="true" />
+            Premium
+          </span>
+        ) : null}
       </div>
 
       <div className="p-5">
@@ -35,6 +42,11 @@ export function PizzaCard({ pizza }: { pizza: ApiPizza }) {
             {pizza.category ? (
               <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {pizza.category.name}
+              </p>
+            ) : null}
+            {pizza.vendor ? (
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                {pizza.vendor.restaurantName}
               </p>
             ) : null}
             <h3 className="mt-1 truncate font-medium">{pizza.name}</h3>

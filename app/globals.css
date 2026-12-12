@@ -10,6 +10,7 @@
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
     --color-highlight: var(--highlight);
+    --color-highlight-foreground: var(--highlight-foreground);
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -64,6 +65,7 @@
     --brand: #e63946;
     --brand-foreground: #fff8e1;
     --highlight: #f7931e;
+    --highlight-foreground: #1f1f1f;
     --success: #4caf50;
     --success-foreground: #ffffff;
 
@@ -105,6 +107,7 @@
     --brand: #ff6b6b;
     --brand-foreground: #1f1f1f;
     --highlight: #ffa83d;
+    --highlight-foreground: #1f1f1f;
     --success: #6ed172;
     --success-foreground: #14210f;
 
