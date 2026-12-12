@@ -17,17 +17,19 @@ export function Logo({
   priority?: boolean
 }) {
   return (
-    <span className={cn("flex items-center gap-2", className)}>
+    <span className={cn("group/logo flex items-center gap-2.5", className)}>
       <Image
         src="/image/pizzonicLogo.png"
         alt={showWordmark ? "" : "Pizzonic"}
         width={40}
         height={40}
         priority={priority}
-        className="h-9 w-auto"
+        className="h-9 w-auto transition-transform duration-300 ease-out group-hover/logo:scale-105 group-hover/logo:-rotate-6"
       />
       {showWordmark && (
-        <span className="text-lg font-semibold tracking-tight">Pizzonic</span>
+        <span className="font-display text-lg font-bold tracking-tight">
+          Pizz<span className="text-brand">onic</span>
+        </span>
       )}
     </span>
   )

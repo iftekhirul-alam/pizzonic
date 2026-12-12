@@ -5,8 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
+    --font-heading: var(--font-display), var(--font-sans);
     --font-sans: var(--font-sans);
+    --font-mono: var(--font-mono);
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
     --color-highlight: var(--highlight);
@@ -54,104 +55,221 @@
 }
 
 /*
- * Pizzonic palette
- * Pizza Red #E63946    -> primary, brand identity
- * Cheese Orange #F7931E -> highlight, promotional accents, focus ring
- * Charcoal Black #1F1F1F -> foreground, headings, navigation
- * Fresh Green #4CAF50  -> success, order status
- * Cream White #FFF8E1  -> page background
+ * Pizzonic Modern Artisanal Palette
+ * Wood-fired Red #E63946   -> primary, brand identity
+ * Saffron Amber #F59E0B    -> highlight, promotional accents, focus ring
+ * Espresso Charcoal #1A1715 -> foreground, headings, navigation
+ * Basil Green #16A34A      -> success, order status
+ * Warm Ivory #FCF9F2       -> page canvas with crisp white elevated cards
  */
 :root {
     --brand: #e63946;
-    --brand-foreground: #fff8e1;
-    --highlight: #f7931e;
-    --highlight-foreground: #1f1f1f;
-    --success: #4caf50;
+    --brand-foreground: #fffaf0;
+    --highlight: #f59e0b;
+    --highlight-foreground: #1a1715;
+    --success: #16a34a;
     --success-foreground: #ffffff;
 
-    --background: #fff8e1;
-    --foreground: #1f1f1f;
-    --card: #fffdf3;
-    --card-foreground: #1f1f1f;
-    --popover: #fffdf3;
-    --popover-foreground: #1f1f1f;
+    --background: #fcf9f2;
+    --foreground: #1a1715;
+    --card: #ffffff;
+    --card-foreground: #1a1715;
+    --popover: #ffffff;
+    --popover-foreground: #1a1715;
     --primary: #e63946;
-    --primary-foreground: #fff8e1;
-    --secondary: #f7edd6;
-    --secondary-foreground: #1f1f1f;
-    --muted: #f4e8ce;
-    --muted-foreground: #6f6353;
-    --accent: #fbe4c6;
-    --accent-foreground: #1f1f1f;
-    --destructive: #b3261e;
-    --border: #e9d9b9;
-    --input: #e9d9b9;
-    --ring: #f7931e;
+    --primary-foreground: #fffaf0;
+    --secondary: #f5efe2;
+    --secondary-foreground: #1a1715;
+    --muted: #f2eadb;
+    --muted-foreground: #6b6156;
+    --accent: #fdebd3;
+    --accent-foreground: #1a1715;
+    --destructive: #dc2626;
+    --border: #e8decb;
+    --input: #e4d8c3;
+    --ring: #f59e0b;
     --chart-1: #e63946;
-    --chart-2: #f7931e;
-    --chart-3: #4caf50;
-    --chart-4: #d4a373;
-    --chart-5: #1f1f1f;
-    --radius: 0.625rem;
-    --sidebar: #fffdf3;
-    --sidebar-foreground: #1f1f1f;
+    --chart-2: #f59e0b;
+    --chart-3: #16a34a;
+    --chart-4: #d97706;
+    --chart-5: #1a1715;
+    --radius: 0.75rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #1a1715;
     --sidebar-primary: #e63946;
-    --sidebar-primary-foreground: #fff8e1;
-    --sidebar-accent: #fbe4c6;
-    --sidebar-accent-foreground: #1f1f1f;
-    --sidebar-border: #e9d9b9;
-    --sidebar-ring: #f7931e;
+    --sidebar-primary-foreground: #fffaf0;
+    --sidebar-accent: #fdebd3;
+    --sidebar-accent-foreground: #1a1715;
+    --sidebar-border: #e8decb;
+    --sidebar-ring: #f59e0b;
 }
 
 .dark {
-    --brand: #ff6b6b;
-    --brand-foreground: #1f1f1f;
-    --highlight: #ffa83d;
-    --highlight-foreground: #1f1f1f;
-    --success: #6ed172;
-    --success-foreground: #14210f;
+    --brand: #ff5a65;
+    --brand-foreground: #141210;
+    --highlight: #fbbf24;
+    --highlight-foreground: #141210;
+    --success: #22c55e;
+    --success-foreground: #052e16;
 
-    --background: #1f1f1f;
-    --foreground: #fff8e1;
-    --card: #262524;
-    --card-foreground: #fff8e1;
-    --popover: #262524;
-    --popover-foreground: #fff8e1;
-    --primary: #e63946;
-    --primary-foreground: #fff8e1;
-    --secondary: #2e2c29;
-    --secondary-foreground: #fff8e1;
-    --muted: #2e2c29;
-    --muted-foreground: #bfb3a0;
-    --accent: #35312b;
-    --accent-foreground: #fff8e1;
-    --destructive: #ff7b72;
-    --border: #3a3733;
-    --input: #3a3733;
-    --ring: #f7931e;
-    --chart-1: #ff6b6b;
-    --chart-2: #ffa83d;
-    --chart-3: #6ed172;
-    --chart-4: #d4a373;
-    --chart-5: #fff8e1;
-    --sidebar: #262524;
-    --sidebar-foreground: #fff8e1;
-    --sidebar-primary: #e63946;
-    --sidebar-primary-foreground: #fff8e1;
-    --sidebar-accent: #35312b;
-    --sidebar-accent-foreground: #fff8e1;
-    --sidebar-border: #3a3733;
-    --sidebar-ring: #f7931e;
+    --background: #121110;
+    --foreground: #faf5eb;
+    --card: #1b1917;
+    --card-foreground: #faf5eb;
+    --popover: #1b1917;
+    --popover-foreground: #faf5eb;
+    --primary: #ff5a65;
+    --primary-foreground: #ffffff;
+    --secondary: #262320;
+    --secondary-foreground: #faf5eb;
+    --muted: #262320;
+    --muted-foreground: #b8aea0;
+    --accent: #322b24;
+    --accent-foreground: #faf5eb;
+    --destructive: #f87171;
+    --border: #2e2a26;
+    --input: #342f2a;
+    --ring: #fbbf24;
+    --chart-1: #ff5a65;
+    --chart-2: #fbbf24;
+    --chart-3: #22c55e;
+    --chart-4: #fb923c;
+    --chart-5: #faf5eb;
+    --sidebar: #1b1917;
+    --sidebar-foreground: #faf5eb;
+    --sidebar-primary: #ff5a65;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #322b24;
+    --sidebar-accent-foreground: #faf5eb;
+    --sidebar-border: #2e2a26;
+    --sidebar-ring: #fbbf24;
+}
+
+@keyframes pizzonic-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pizzonic-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pizzonic-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes pizzonic-glow-pulse {
+    0%,
+    100% {
+        opacity: 0.55;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.85;
+        transform: scale(1.04);
+    }
+}
+
+@layer utilities {
+    .font-display {
+        font-family: var(--font-heading);
+    }
+
+    .animate-fade-up {
+        animation: pizzonic-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .animate-fade-in {
+        animation: pizzonic-fade-in 0.45s ease-out both;
+    }
+
+    .animate-float-slow {
+        animation: pizzonic-float 5.5s ease-in-out infinite;
+    }
+
+    .animate-glow-pulse {
+        animation: pizzonic-glow-pulse 6s ease-in-out infinite;
+    }
+
+    .animate-delay-1 {
+        animation-delay: 80ms;
+    }
+
+    .animate-delay-2 {
+        animation-delay: 160ms;
+    }
+
+    .animate-delay-3 {
+        animation-delay: 240ms;
+    }
+
+    .animate-delay-4 {
+        animation-delay: 320ms;
+    }
+
+    .bg-oven-mesh {
+        background-image:
+            radial-gradient(60% 60% at 15% 10%, color-mix(in oklch, var(--brand) 14%, transparent), transparent 70%),
+            radial-gradient(50% 50% at 85% 20%, color-mix(in oklch, var(--highlight) 16%, transparent), transparent 70%);
+    }
+
+    .card-interactive {
+        transition:
+            transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 240ms ease;
+    }
+
+    .card-interactive:hover {
+        transform: translateY(-3px);
+        border-color: color-mix(in oklch, var(--brand) 32%, var(--border));
+        box-shadow: 0 14px 30px -12px color-mix(in oklch, var(--foreground) 14%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-fade-up,
+    .animate-fade-in,
+    .animate-float-slow,
+    .animate-glow-pulse {
+        animation: none !important;
+    }
+
+    .card-interactive:hover {
+        transform: none;
+    }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
+  }
   html {
-    @apply font-sans;
-    }
+    @apply scroll-smooth font-sans;
+  }
+  body {
+    @apply bg-background text-foreground selection:bg-primary/15 selection:text-primary;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
 }

@@ -16,25 +16,29 @@ export function DashboardShell({
   children: ReactNode
 }) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-12 md:py-16">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {role} dashboard
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">
-            {title}
-          </h1>
-          <p className="mt-2 max-w-2xl leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+    <div className="animate-fade-in">
+      <div className="border-b bg-oven-mesh">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-10 md:flex-row md:items-end md:justify-between md:py-12">
+          <div>
+            <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-brand uppercase">
+              {role} dashboard
+            </span>
+            <h1 className="mt-2.5 text-3xl font-bold tracking-tight md:text-4xl">
+              {title}
+            </h1>
+            <p className="mt-2 max-w-2xl leading-relaxed text-muted-foreground">
+              {description}
+            </p>
+          </div>
+          {actions ? (
+            <div className="flex flex-wrap gap-2">{actions}</div>
+          ) : null}
         </div>
-        {actions ? (
-          <div className="flex flex-wrap gap-2">{actions}</div>
-        ) : null}
       </div>
 
-      <div className="mt-8">{children}</div>
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-10">
+        {children}
+      </div>
     </div>
   )
 }

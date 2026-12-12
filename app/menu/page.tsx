@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Search, SlidersHorizontal } from "lucide-react"
 
+import { Reveal } from "@/components/motion/reveal"
 import { PizzaCard } from "@/components/pizza/pizza-card"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ButtonLink } from "@/components/ui/button-link"
@@ -15,6 +16,7 @@ import {
   type PaginationMeta,
 } from "@/lib/api"
 import { cn } from "@/lib/utils"
+
 export const metadata: Metadata = {
   title: "Browse Menu",
   description:
@@ -89,167 +91,184 @@ export default async function MenuPage({
   const activeCategory = categories.find((item) => item.slug === category)
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-12 md:py-16">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-            Browse the menu
-          </h1>
-          <p className="mt-2 max-w-xl text-muted-foreground">
-            {error
-              ? "The kitchen is not answering right now."
-              : `${meta?.total ?? 0} pizzas${activeCategory ? ` in ${activeCategory.name}` : ""}${q ? ` matching “${q}”` : ""}.`}
-          </p>
-        </div>
-
-        <form
-          action="/menu"
-          className="flex w-full max-w-sm items-center gap-2"
-          role="search"
-        >
-          {category ? <input type="hidden" name="category" value={category} /> : null}
-          <Input
-            type="search"
-            name="q"
-            defaultValue={q}
-            placeholder="Search pizzas…"
-            aria-label="Search pizzas"
-          />
-          <Button type="submit" size="sm">
-            <Search />
-            Search
-          </Button>
-        </form>
-      </div>
-
-      {error ? (
-        <div
-          role="alert"
-          className="mt-8 rounded-lg border border-destructive/30 bg-destructive/10 p-5 text-sm leading-relaxed text-destructive"
-        >
-          <p className="font-medium">{error}</p>
-          <p className="mt-1">
-            Start the backend with{" "}
-            <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-xs">
-              npm run dev
-            </code>{" "}
-            inside{" "}
-            <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-xs">
-              pizzonic-server
-            </code>{" "}
-            and reload this page.
-          </p>
-        </div>
-      ) : null}
-
-      {!error ? (
-        <>
-          <div className="mt-8 flex flex-wrap items-center gap-2">
-            <SlidersHorizontal
-              className="mr-1 size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Link
-              href={menuHref({ q })}
-              className={cn(
-                buttonVariants({
-                  variant: category ? "outline" : "default",
-                  size: "sm",
-                }),
-                "rounded-full"
-              )}
-            >
-              All
-            </Link>
-            {categories.map((item) => (
-              <Link
-                key={item.id}
-                href={menuHref({ q, category: item.slug })}
-                className={cn(
-                  buttonVariants({
-                    variant: category === item.slug ? "default" : "outline",
-                    size: "sm",
-                  }),
-                  "rounded-full"
-                )}
-              >
-                {item.name}
-              </Link>
-            ))}
+    <div className="animate-fade-in">
+      <section className="border-b bg-oven-mesh">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-12 md:flex-row md:items-end md:justify-between md:py-14">
+          <div className="animate-fade-up">
+            <span className="text-xs font-semibold tracking-wider text-primary uppercase">
+              Wood-fired selection
+            </span>
+            <h1 className="mt-1.5 text-3xl font-bold tracking-tight md:text-4xl">
+              Browse the menu
+            </h1>
+            <p className="mt-2 max-w-xl text-muted-foreground">
+              {error
+                ? "The kitchen is not answering right now."
+                : `${meta?.total ?? 0} pizza${meta?.total === 1 ? "" : "s"}${activeCategory ? ` in ${activeCategory.name}` : ""}${q ? ` matching “${q}”` : ""}.`}
+            </p>
           </div>
 
-          {pizzas.length > 0 ? (
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {pizzas.map((pizza) => (
-                <PizzaCard key={pizza.id} pizza={pizza} />
+          <form
+            action="/menu"
+            className="animate-fade-up animate-delay-1 flex w-full max-w-sm items-center gap-2 rounded-full border bg-card p-1.5 shadow-xs"
+            role="search"
+          >
+            {category ? (
+              <input type="hidden" name="category" value={category} />
+            ) : null}
+            <Input
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Search margherita, spicy…"
+              aria-label="Search pizzas"
+              className="border-0 bg-transparent shadow-none focus-visible:ring-0"
+            />
+            <Button type="submit" size="sm" className="rounded-full px-4">
+              <Search />
+              Search
+            </Button>
+          </form>
+        </div>
+      </section>
+
+      <div className="mx-auto w-full max-w-6xl px-4 py-10 md:py-12">
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm leading-relaxed text-destructive"
+          >
+            <p className="font-medium">{error}</p>
+            <p className="mt-1">
+              Start the backend with{" "}
+              <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-xs">
+                npm run dev
+              </code>{" "}
+              inside{" "}
+              <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-xs">
+                pizzonic-server
+              </code>{" "}
+              and reload this page.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <SlidersHorizontal
+                className="mr-1 size-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Link
+                href={menuHref({ q })}
+                className={cn(
+                  buttonVariants({
+                    variant: category ? "outline" : "default",
+                    size: "sm",
+                  }),
+                  "rounded-full transition-all"
+                )}
+              >
+                All
+              </Link>
+              {categories.map((item) => (
+                <Link
+                  key={item.id}
+                  href={menuHref({ q, category: item.slug })}
+                  className={cn(
+                    buttonVariants({
+                      variant: category === item.slug ? "default" : "outline",
+                      size: "sm",
+                    }),
+                    "rounded-full transition-all"
+                  )}
+                >
+                  {item.name}
+                </Link>
               ))}
             </div>
-          ) : (
-            <div className="mt-8 rounded-xl border border-dashed p-10 text-center">
-              <p className="font-medium">No pizzas found</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Try a different search term or category.
-              </p>
-              <div className="mt-5 flex justify-center">
-                <ButtonLink href="/menu" variant="outline" size="sm">
-                  Clear filters
-                </ButtonLink>
+
+            {pizzas.length > 0 ? (
+              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {pizzas.map((pizza, index) => (
+                  <Reveal key={pizza.id} delay={(index % 3) * 80}>
+                    <PizzaCard pizza={pizza} />
+                  </Reveal>
+                ))}
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="mt-10 rounded-2xl border border-dashed bg-card/60 p-12 text-center">
+                <p className="font-medium">No pizzas found</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Try a different search term or category.
+                </p>
+                <div className="mt-5 flex justify-center">
+                  <ButtonLink
+                    href="/menu"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full px-4"
+                  >
+                    Clear filters
+                  </ButtonLink>
+                </div>
+              </div>
+            )}
 
-          {meta && meta.pages > 1 ? (
-            <nav
-              aria-label="Menu pages"
-              className="mt-10 flex items-center justify-center gap-3"
-            >
-              {page > 1 ? (
-                <ButtonLink
-                  href={menuHref({ q, category, page: page - 1 })}
-                  variant="outline"
-                  size="sm"
-                >
-                  Previous
-                </ButtonLink>
-              ) : (
-                <span
-                  aria-disabled="true"
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "pointer-events-none opacity-50"
-                  )}
-                >
-                  Previous
+            {meta && meta.pages > 1 ? (
+              <nav
+                aria-label="Menu pages"
+                className="mt-12 flex items-center justify-center gap-3"
+              >
+                {page > 1 ? (
+                  <ButtonLink
+                    href={menuHref({ q, category, page: page - 1 })}
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full px-4"
+                  >
+                    Previous
+                  </ButtonLink>
+                ) : (
+                  <span
+                    aria-disabled="true"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "pointer-events-none rounded-full px-4 opacity-50"
+                    )}
+                  >
+                    Previous
+                  </span>
+                )}
+
+                <span className="text-sm text-muted-foreground">
+                  Page {meta.page} of {meta.pages}
                 </span>
-              )}
 
-              <span className="text-sm text-muted-foreground">
-                Page {meta.page} of {meta.pages}
-              </span>
-
-              {page < meta.pages ? (
-                <ButtonLink
-                  href={menuHref({ q, category, page: page + 1 })}
-                  variant="outline"
-                  size="sm"
-                >
-                  Next
-                </ButtonLink>
-              ) : (
-                <span
-                  aria-disabled="true"
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "pointer-events-none opacity-50"
-                  )}
-                >
-                  Next
-                </span>
-              )}
-            </nav>
-          ) : null}
-        </>
-      ) : null}
+                {page < meta.pages ? (
+                  <ButtonLink
+                    href={menuHref({ q, category, page: page + 1 })}
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full px-4"
+                  >
+                    Next
+                  </ButtonLink>
+                ) : (
+                  <span
+                    aria-disabled="true"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "pointer-events-none rounded-full px-4 opacity-50"
+                    )}
+                  >
+                    Next
+                  </span>
+                )}
+              </nav>
+            ) : null}
+          </>
+        )}
+      </div>
     </div>
   )
 }

@@ -18,24 +18,30 @@ export default async function SignInPage({
   const next = first(params.next)
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-16 md:py-24">
-      <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-        Sign in to Pizzonic
-      </h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Welcome back. Sign in to order, track deliveries and manage your account.
-      </p>
+    <div className="bg-oven-mesh px-4 py-16 md:py-24">
+      <div className="animate-fade-up mx-auto w-full max-w-md">
+        <span className="text-xs font-semibold tracking-wider text-primary uppercase">
+          Welcome back
+        </span>
+        <h1 className="mt-1.5 text-3xl font-bold tracking-tight">
+          Sign in to Pizzonic
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Order fresh wood-fired pizza, track live deliveries and manage your
+          account.
+        </p>
 
-      <div className="mt-8 rounded-xl border bg-card p-6 shadow-sm">
-        <SignInForm next={next} />
+        <div className="mt-7 rounded-2xl border bg-card p-6 shadow-md sm:p-7">
+          <SignInForm next={next} />
+        </div>
+
+        <p className="mt-7 text-center text-sm text-muted-foreground">
+          New here?{" "}
+          <ButtonLink href="/sign-up" variant="link" className="h-auto p-0">
+            Create an account
+          </ButtonLink>
+        </p>
       </div>
-
-      <p className="mt-8 text-sm text-muted-foreground">
-        New here?{" "}
-        <ButtonLink href="/sign-up" variant="link" className="h-auto p-0">
-          Create an account
-        </ButtonLink>
-      </p>
     </div>
   )
 }

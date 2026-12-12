@@ -36,10 +36,10 @@ export function NavLink({
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+        "rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200",
         active
-          ? "bg-primary/10 text-primary"
-          : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+          ? "bg-primary/12 text-primary shadow-xs"
+          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
         className
       )}
     >
