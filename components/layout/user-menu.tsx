@@ -7,6 +7,7 @@ import { ChevronDown, LayoutDashboard, LogOut, Settings } from "lucide-react"
 
 import { useAuth } from "@/components/auth/use-auth"
 import type { AuthUser } from "@/lib/auth-types"
+import { dashboardPathFor } from "@/lib/roles"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,8 +31,8 @@ export function UserMenu({ user }: { user: AuthUser }) {
   const { signOut } = useAuth()
   const router = useRouter()
 
-  // Admins land on the dashboard, customers on their account area.
-  const dashboardHref = user.role === "admin" ? "/dashboard" : "/account"
+  // Each role has its own dashboard; customers also have the order history.
+  const dashboardHref = dashboardPathFor(user.role)
 
   async function handleSignOut() {
     await signOut()

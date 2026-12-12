@@ -15,6 +15,10 @@ export default function SignUpPage() {
         Save your details, reorder favourites and follow every delivery from the
         oven to your door.
       </p>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Own a restaurant? Create a customer account first, then apply to become
+        a vendor from your dashboard — an admin reviews every application.
+      </p>
 
       <div className="mt-8 rounded-xl border bg-card p-6 shadow-sm">
         <SignUpForm />

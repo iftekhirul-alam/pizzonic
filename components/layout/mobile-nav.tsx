@@ -19,6 +19,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { mainNav, roleNav } from "@/lib/site-config"
+import { dashboardPathFor } from "@/lib/roles"
 
 export function MobileNav() {
   const { user, signOut } = useAuth()
@@ -90,7 +91,7 @@ export function MobileNav() {
                 </div>
               </div>
               <NavLink
-                href={user.role === "admin" ? "/dashboard" : "/account"}
+                href={dashboardPathFor(user.role)}
                 title="Dashboard"
                 onClick={close}
                 className="px-3 py-2.5"

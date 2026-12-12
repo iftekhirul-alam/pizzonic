@@ -31,10 +31,19 @@ export const mainNav: NavLink[] = [
 
 /** Extra links a signed-in user only sees for their own role. */
 export const roleNav: Record<UserRole, NavLink[]> = {
-  customer: [{ title: "My Orders", href: "/orders" }],
+  customer: [
+    { title: "Dashboard", href: "/dashboard" },
+    { title: "My Orders", href: "/orders" },
+  ],
+  vendor: [
+    { title: "Vendor Dashboard", href: "/vendor" },
+    { title: "Menu Manager", href: "/vendor/menu" },
+  ],
   admin: [
-    { title: "Orders", href: "/dashboard/orders" },
-    { title: "Menu Manager", href: "/dashboard/menu" },
+    { title: "Admin Dashboard", href: "/admin" },
+    { title: "Menu Manager", href: "/admin/menu" },
+    { title: "Users", href: "/admin/users" },
+    { title: "Transactions", href: "/admin/transactions" },
   ],
 }
 

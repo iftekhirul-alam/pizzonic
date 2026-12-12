@@ -1,0 +1,61 @@
+import { cookies } from "next/headers"
+
+import {
+  ApiError,
+  type ApiVendorApplication,
+  type VendorApplicationStatus,
+} from "@/lib/api"
+import { API_URL } from "@/lib/api-url"
+
+/**
+ * Server-side API access that carries the visitor's session cookie.
+ *
+ * Catalogue reads are public, but "my application" and admin lists are not, so
+ * these requests forward the cookie the same way Better Auth receives it.
+ */
+export async function serverApiGet<T>(path: string): Promise<T> {
+  const cookieStore = await cookies()
+  const cookie = cookieStore
+    .getAll()
+    .map((entry) => `${entry.name}=${entry.value}`)
+    .join("; ")
+
+  const response = await fetch(`${API_URL}${path}`, {
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+      ...(cookie ? { cookie } : {}),
+    },
+  })
+
+  const payload = (await response.json().catch(() => null)) as
+    | { error?: { message?: string; issues?: { path: string; message: string }[] } }
+    | null
+
+  if (!response.ok) {
+    throw new ApiError(
+      payload?.error?.message ?? `Request failed with status ${response.status}`,
+      response.status,
+      payload?.error?.issues ?? []
+    )
+  }
+
+  return payload as T
+}
+
+export async function getVendorApplications(
+  status?: VendorApplicationStatus
+): Promise<ApiVendorApplication[]> {
+  const suffix = status ? `?status=${status}` : ""
+  const { data } = await serverApiGet<{ data: ApiVendorApplication[] }>(
+    `/api/vendor-applications${suffix}`
+  )
+
+  return data
+}
+
+/** The signed-in customer's latest application, if any. */
+export async function getOwnVendorApplication(): Promise<ApiVendorApplication | null> {
+  const [application] = await getVendorApplications()
+  return application ?? null
+}

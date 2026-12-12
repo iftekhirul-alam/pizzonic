@@ -1,14 +1,42 @@
 import type { Metadata } from "next"
 
-import { PlaceholderPage } from "@/components/placeholder-page"
+import {
+  ComingSoon,
+  DashboardShell,
+} from "@/components/dashboard/dashboard-shell"
+import { ButtonLink } from "@/components/ui/button-link"
+import { requireRole } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "My Orders" }
 
-export default function OrdersPage() {
+export default async function OrdersPage() {
+  await requireRole(["customer"], "/orders")
+
   return (
-    <PlaceholderPage
+    <DashboardShell
+      role="Customer"
       title="My orders"
-      description="A history of your orders with their current status and a link to reorder."
-    />
+      description="Track active deliveries and look back at everything you have ordered."
+      actions={
+        <ButtonLink href="/menu" variant="outline">
+          Browse menu
+        </ButtonLink>
+      }
+    >
+      <ComingSoon
+        items={[
+          {
+            title: "Active orders",
+            description:
+              "Live status for orders in progress, with the option to cancel while they are still pending.",
+          },
+          {
+            title: "Past orders",
+            description:
+              "A full history with totals, delivery addresses and an order-again shortcut.",
+          },
+        ]}
+      />
+    </DashboardShell>
   )
 }

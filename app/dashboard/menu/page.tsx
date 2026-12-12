@@ -1,14 +1,6 @@
-import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
-import { PlaceholderPage } from "@/components/placeholder-page"
-
-export const metadata: Metadata = { title: "Menu Manager" }
-
-export default function DashboardMenuPage() {
-  return (
-    <PlaceholderPage
-      title="Menu manager"
-      description="Admin-only CRUD for pizzas and categories: create, edit, hide or delete items on the menu."
-    />
-  )
+/** Old menu link; admins manage the menu at /admin/menu. */
+export default function LegacyDashboardMenuPage() {
+  redirect("/admin/menu")
 }

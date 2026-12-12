@@ -10,7 +10,16 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-export function SignInForm() {
+function safeNextPath(next: string | undefined) {
+  // Only allow same-site absolute paths: "//evil.com" is protocol-relative.
+  if (!next || !next.startsWith("/") || next.startsWith("//")) {
+    return "/"
+  }
+
+  return next
+}
+
+export function SignInForm({ next }: { next?: string }) {
   const router = useRouter()
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
@@ -36,7 +45,7 @@ export function SignInForm() {
 
       // The session store updates immediately; refreshing lets Server
       // Components (which cannot see the cookie change) re-render too.
-      router.push("/")
+      router.push(safeNextPath(next))
       router.refresh()
     } catch {
       setError(

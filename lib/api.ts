@@ -6,9 +6,7 @@
  * browser with the session cookie.
  */
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
-).replace(/\/+$/, "")
+import { API_URL } from "@/lib/api-url"
 
 export type ApiCategory = {
   id: string
@@ -44,6 +42,28 @@ export type PaginationMeta = {
   limit: number
   total: number
   pages: number
+}
+
+export type VendorApplicationStatus = "pending" | "approved" | "rejected"
+
+/**
+ * A customer's request to open a restaurant. `userId` is the applicant;
+ * approval is what grants the `vendor` role.
+ */
+export type ApiVendorApplication = {
+  id: string
+  userId: string
+  applicantName: string
+  applicantEmail: string
+  restaurantName: string
+  description: string
+  address: string
+  phone: string
+  status: VendorApplicationStatus
+  reviewedBy: string | null
+  reviewedAt: string | null
+  createdAt: string
+  updatedAt: string
 }
 
 export type ApiIssue = {
