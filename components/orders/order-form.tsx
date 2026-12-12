@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation"
 import { Loader2, ShoppingBag } from "lucide-react"
 
 import { API_URL } from "@/lib/api-url"
-import { formatPrice, type ApiOrder, type ApiPizza } from "@/lib/api"
+import {
+  extractApiError,
+  formatPrice,
+  type ApiErrorPayload,
+  type ApiOrder,
+  type ApiPizza,
+} from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -52,11 +58,13 @@ export function OrderForm({ pizza }: { pizza: ApiPizza }) {
       })
 
       const payload = (await response.json().catch(() => null)) as
-        | { data?: ApiOrder; error?: { message?: string } }
+        | (NonNullable<ApiErrorPayload> & { data?: ApiOrder })
         | null
 
       if (!response.ok || !payload?.data) {
-        setError(payload?.error?.message ?? "Could not place your order.")
+        setError(
+          extractApiError(payload, "Could not place your order.").message
+        )
         return
       }
 

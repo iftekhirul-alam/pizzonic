@@ -3,7 +3,13 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ChevronDown, LayoutDashboard, LogOut, Settings } from "lucide-react"
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  Store,
+} from "lucide-react"
 
 import { useAuth } from "@/components/auth/use-auth"
 import type { AuthUser } from "@/lib/auth-types"
@@ -79,6 +85,12 @@ export function UserMenu({ user }: { user: AuthUser }) {
           <LayoutDashboard />
           Dashboard
         </DropdownMenuItem>
+        {user.role === "customer" ? (
+          <DropdownMenuItem render={<Link href="/dashboard#become-vendor" />}>
+            <Store />
+            Become a vendor
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem render={<Link href="/profile" />}>
           <Settings />
           Profile Settings

@@ -1,14 +1,10 @@
-import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
-import { PlaceholderPage } from "@/components/placeholder-page"
+import { dashboardPathFor } from "@/lib/roles"
+import { requireUser } from "@/lib/server-session"
 
-export const metadata: Metadata = { title: "My Account" }
-
-export default function AccountPage() {
-  return (
-    <PlaceholderPage
-      title="My account"
-      description="Your profile summary, saved addresses and order history will live here."
-    />
-  )
+/** Redirects signed-in users to their role-specific dashboard. */
+export default async function AccountPage() {
+  const user = await requireUser("/account")
+  redirect(dashboardPathFor(user.role))
 }

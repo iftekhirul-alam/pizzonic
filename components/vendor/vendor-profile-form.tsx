@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 
 import { API_URL } from "@/lib/api-url"
-import type { ApiVendorProfile } from "@/lib/api"
+import {
+  extractApiError,
+  type ApiErrorPayload,
+  type ApiVendorProfile,
+} from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -39,12 +43,10 @@ export function VendorProfileForm({ profile }: { profile: ApiVendorProfile }) {
         body: JSON.stringify(body),
       })
 
-      const payload = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null
+      const payload = (await response.json().catch(() => null)) as ApiErrorPayload
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Could not save your profile.")
+        setError(extractApiError(payload, "Could not save your profile.").message)
         return
       }
 

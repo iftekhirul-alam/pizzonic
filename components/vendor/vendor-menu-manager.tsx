@@ -13,8 +13,10 @@ import {
 
 import { API_URL } from "@/lib/api-url"
 import {
+  extractApiError,
   formatPrice,
   type ApiCategory,
+  type ApiErrorPayload,
   type ApiPizza,
   type VendorPlan,
 } from "@/lib/api"
@@ -100,12 +102,10 @@ export function VendorMenuManager({
         }
       )
 
-      const payload = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null
+      const payload = (await response.json().catch(() => null)) as ApiErrorPayload
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Could not save this pizza.")
+        setError(extractApiError(payload, "Could not save this pizza.").message)
         return
       }
 

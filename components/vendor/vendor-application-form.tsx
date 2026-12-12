@@ -4,12 +4,17 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, Clock3, Loader2, XCircle } from "lucide-react"
 
-import { API_URL } from "@/lib/api-url"
-import type { ApiVendorApplication } from "@/lib/api"
-import { formatDate } from "@/lib/format"
 import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  extractApiError,
+  type ApiErrorPayload,
+  type ApiVendorApplication,
+} from "@/lib/api"
+import { API_URL } from "@/lib/api-url"
+import { formatDate } from "@/lib/format"
 
 const statusStyles = {
   pending: {
@@ -29,6 +34,27 @@ const statusStyles = {
   },
 } as const
 
+type FieldName = "restaurantName" | "phone" | "address" | "description"
+
+function validateApplication(values: Record<FieldName, string>) {
+  const errors: Partial<Record<FieldName, string>> = {}
+
+  if (values.restaurantName.trim().length < 2) {
+    errors.restaurantName = "Restaurant name must be at least 2 characters."
+  }
+  if (values.phone.trim().length < 5) {
+    errors.phone = "Enter a contact phone number (at least 5 characters)."
+  }
+  if (values.address.trim().length < 3) {
+    errors.address = "Enter your restaurant address (at least 3 characters)."
+  }
+  if (values.description.trim().length > 1000) {
+    errors.description = "Description must be 1000 characters or fewer."
+  }
+
+  return errors
+}
+
 /**
  * Customer-side application form.
  *
@@ -43,6 +69,9 @@ export function VendorApplicationForm({
   const router = useRouter()
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
+    {}
+  )
 
   if (application?.status === "pending") {
     const style = statusStyles.pending
@@ -62,17 +91,33 @@ export function VendorApplicationForm({
   }
 
   if (application?.status === "approved") {
+    const style = statusStyles.approved
     return (
-      <div className="rounded-lg border border-success/30 bg-success/5 p-4 text-sm">
-        Your vendor account is approved. Open the vendor dashboard to continue.
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success/30 bg-success/5 p-4 text-sm">
+        <p className="flex items-center gap-2 font-medium">
+          <style.icon className="size-4 text-success" aria-hidden="true" />
+          Your vendor account is approved!
+        </p>
+        <ButtonLink href="/vendor" size="sm">
+          Open vendor dashboard
+        </ButtonLink>
       </div>
     )
+  }
+
+  function clearFieldError(name: FieldName) {
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev }
+        delete next[name]
+        return next
+      })
+    }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
-    setPending(true)
 
     const form = new FormData(event.currentTarget)
     const body = {
@@ -82,6 +127,16 @@ export function VendorApplicationForm({
       phone: String(form.get("phone") ?? ""),
     }
 
+    const clientErrors = validateApplication(body)
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors)
+      setError("Please fix the highlighted fields below.")
+      return
+    }
+
+    setFieldErrors({})
+    setPending(true)
+
     try {
       const response = await fetch(`${API_URL}/api/vendor-applications`, {
         method: "POST",
@@ -90,12 +145,15 @@ export function VendorApplicationForm({
         body: JSON.stringify(body),
       })
 
-      const payload = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null
+      const payload = (await response.json().catch(() => null)) as ApiErrorPayload
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Could not submit your application.")
+        const parsed = extractApiError(
+          payload,
+          "Could not submit your application."
+        )
+        setError(parsed.message)
+        setFieldErrors(parsed.fieldErrors)
         return
       }
 
@@ -132,7 +190,9 @@ export function VendorApplicationForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="restaurantName">Restaurant name</Label>
+          <Label htmlFor="restaurantName">
+            Restaurant name <span className="text-destructive">*</span>
+          </Label>
           <Input
             id="restaurantName"
             name="restaurantName"
@@ -141,39 +201,60 @@ export function VendorApplicationForm({
             maxLength={80}
             defaultValue={application?.restaurantName ?? ""}
             placeholder="Pizzonic Downtown"
+            aria-invalid={Boolean(fieldErrors.restaurantName) || undefined}
+            onChange={() => clearFieldError("restaurantName")}
           />
+          {fieldErrors.restaurantName ? (
+            <p className="text-xs text-destructive">
+              {fieldErrors.restaurantName}
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="phone">Phone</Label>
+          <Label htmlFor="phone">
+            Contact phone <span className="text-destructive">*</span>
+          </Label>
           <Input
             id="phone"
             name="phone"
             type="tel"
             required
-            minLength={7}
+            minLength={5}
             maxLength={30}
             defaultValue={application?.phone ?? ""}
             placeholder="+1 (555) 018-7246"
+            aria-invalid={Boolean(fieldErrors.phone) || undefined}
+            onChange={() => clearFieldError("phone")}
           />
+          {fieldErrors.phone ? (
+            <p className="text-xs text-destructive">{fieldErrors.phone}</p>
+          ) : null}
         </div>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="address">Address</Label>
+        <Label htmlFor="address">
+          Street address <span className="text-destructive">*</span>
+        </Label>
         <Input
           id="address"
           name="address"
           required
-          minLength={5}
+          minLength={3}
           maxLength={200}
           defaultValue={application?.address ?? ""}
           placeholder="184 Crust Avenue, Naples District, NY 10012"
+          aria-invalid={Boolean(fieldErrors.address) || undefined}
+          onChange={() => clearFieldError("address")}
         />
+        {fieldErrors.address ? (
+          <p className="text-xs text-destructive">{fieldErrors.address}</p>
+        ) : null}
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="description">About the restaurant</Label>
+        <Label htmlFor="description">About the restaurant (optional)</Label>
         <textarea
           id="description"
           name="description"
@@ -181,8 +262,13 @@ export function VendorApplicationForm({
           maxLength={1000}
           defaultValue={application?.description ?? ""}
           placeholder="Wood-fired Neapolitan pizza, open 11:00–23:00, delivery within 5 km."
+          aria-invalid={Boolean(fieldErrors.description) || undefined}
+          onChange={() => clearFieldError("description")}
           className="min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
         />
+        {fieldErrors.description ? (
+          <p className="text-xs text-destructive">{fieldErrors.description}</p>
+        ) : null}
       </div>
 
       <Button type="submit" disabled={pending}>

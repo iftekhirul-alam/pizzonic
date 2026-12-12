@@ -64,6 +64,12 @@ export default async function CustomerDashboardPage() {
           <ButtonLink href="/orders" variant="outline">
             All orders
           </ButtonLink>
+          {application?.status !== "pending" &&
+          application?.status !== "approved" ? (
+            <ButtonLink href="#become-vendor" variant="outline">
+              Become a vendor
+            </ButtonLink>
+          ) : null}
         </>
       }
     >
@@ -174,11 +180,15 @@ export default async function CustomerDashboardPage() {
         )}
       </section>
 
-      <section className="mt-8 rounded-xl border bg-card p-6 shadow-sm">
+      <section
+        id="become-vendor"
+        className="mt-8 scroll-mt-24 rounded-xl border bg-card p-6 shadow-sm"
+      >
         <h2 className="font-medium">Become a vendor</h2>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Own a restaurant? Send its details for review. Vendor accounts are
-          created only when an admin approves the application.
+          Own a restaurant? Fill in your kitchen details below. An admin reviews
+          every request, and once approved you can publish pizzas and accept
+          orders right away.
         </p>
         <div className="mt-5">
           <VendorApplicationForm application={application} />
