@@ -4,7 +4,10 @@ import Link from "next/link"
 import {
   DashboardShell,
 } from "@/components/dashboard/dashboard-shell"
-import { OrderStatusBadge } from "@/components/orders/order-status-badge"
+import {
+  OrderPaymentBadge,
+  OrderStatusBadge,
+} from "@/components/orders/order-status-badge"
 import { ButtonLink } from "@/components/ui/button-link"
 import { formatPrice, type ApiOrder } from "@/lib/api"
 import { formatDate, orderNumber } from "@/lib/format"
@@ -66,6 +69,10 @@ export default async function OrdersPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-medium">{orderNumber(order.id)}</h2>
                     <OrderStatusBadge status={order.status} />
+                    <OrderPaymentBadge
+                      paymentMethod={order.paymentMethod}
+                      paymentStatus={order.paymentStatus}
+                    />
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Placed {formatDate(order.createdAt)} · delivery{" "}

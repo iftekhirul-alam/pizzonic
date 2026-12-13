@@ -2,9 +2,11 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Loader2, ShoppingBag } from "lucide-react"
+import { Banknote, CreditCard, Loader2, ShoppingBag } from "lucide-react"
 
-import { API_URL } from "@/lib/api-url"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import {
   extractApiError,
   formatPrice,
@@ -12,9 +14,8 @@ import {
   type ApiOrder,
   type ApiPizza,
 } from "@/lib/api"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { API_URL } from "@/lib/api-url"
+import { cn } from "@/lib/utils"
 
 function isoDate(offsetDays = 0) {
   const date = new Date()
@@ -23,13 +24,24 @@ function isoDate(offsetDays = 0) {
   return date.toISOString().slice(0, 10)
 }
 
+type PaymentMethod = "stripe" | "cash"
+
 /**
- * Single-pizza checkout. The server recalculates the total from the database,
- * so the price shown here is only a preview.
+ * Single-pizza checkout supporting Stripe Checkout (card) and Cash on delivery.
+ * The server recalculates the total from the database, so the preview here
+ * cannot be tampered with.
  */
-export function OrderForm({ pizza }: { pizza: ApiPizza }) {
+export function OrderForm({
+  pizza,
+  cancelled = false,
+}: {
+  pizza: ApiPizza
+  cancelled?: boolean
+}) {
   const router = useRouter()
   const [quantity, setQuantity] = React.useState(1)
+  const [paymentMethod, setPaymentMethod] =
+    React.useState<PaymentMethod>("stripe")
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -38,18 +50,49 @@ export function OrderForm({ pizza }: { pizza: ApiPizza }) {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
-    setPending(true)
 
     const form = new FormData(event.currentTarget)
+    const address = String(form.get("address") ?? "").trim()
+    if (address.length < 5) {
+      setError("Enter a delivery address (at least 5 characters).")
+      return
+    }
+
     const body = {
       items: [{ pizzaId: pizza.id, quantity }],
       deliveryDate: String(form.get("deliveryDate") ?? ""),
-      address: String(form.get("address") ?? ""),
+      address,
       phone: String(form.get("phone") ?? ""),
       notes: String(form.get("notes") ?? ""),
     }
 
+    setPending(true)
+
     try {
+      if (paymentMethod === "stripe") {
+        const response = await fetch(`${API_URL}/api/stripe/checkout/order`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        })
+
+        const payload = (await response.json().catch(() => null)) as
+          | (NonNullable<ApiErrorPayload> & { data?: { url?: string } })
+          | null
+
+        if (!response.ok || !payload?.data?.url) {
+          setError(
+            extractApiError(payload, "Could not start Stripe checkout.").message
+          )
+          setPending(false)
+          return
+        }
+
+        window.location.href = payload.data.url
+        return
+      }
+
       const response = await fetch(`${API_URL}/api/orders`, {
         method: "POST",
         credentials: "include",
@@ -65,6 +108,7 @@ export function OrderForm({ pizza }: { pizza: ApiPizza }) {
         setError(
           extractApiError(payload, "Could not place your order.").message
         )
+        setPending(false)
         return
       }
 
@@ -74,13 +118,21 @@ export function OrderForm({ pizza }: { pizza: ApiPizza }) {
       setError(
         "Could not reach the server. Is pizzonic-server running on port 8000?"
       )
-    } finally {
       setPending(false)
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {cancelled ? (
+        <p
+          role="status"
+          className="rounded-md border border-highlight/40 bg-highlight/10 px-3 py-2 text-sm text-foreground"
+        >
+          Stripe checkout was cancelled — your order was not placed.
+        </p>
+      ) : null}
+
       {error ? (
         <p
           role="alert"
@@ -103,7 +155,9 @@ export function OrderForm({ pizza }: { pizza: ApiPizza }) {
             value={quantity}
             onChange={(event) => {
               const next = Number(event.target.value)
-              setQuantity(Number.isFinite(next) ? Math.min(20, Math.max(1, next)) : 1)
+              setQuantity(
+                Number.isFinite(next) ? Math.min(20, Math.max(1, next)) : 1
+              )
             }}
           />
         </div>
@@ -157,6 +211,57 @@ export function OrderForm({ pizza }: { pizza: ApiPizza }) {
         />
       </div>
 
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Payment method</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              {
+                id: "stripe" as const,
+                label: "Card (Stripe)",
+                hint: "Secure hosted checkout",
+                icon: CreditCard,
+              },
+              {
+                id: "cash" as const,
+                label: "Cash on delivery",
+                hint: "Pay at your door",
+                icon: Banknote,
+              },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => setPaymentMethod(option.id)}
+              className={cn(
+                "flex items-center gap-3 rounded-xl border p-3 text-left transition-all",
+                paymentMethod === option.id
+                  ? "border-primary bg-primary/8 shadow-xs"
+                  : "border-border hover:bg-muted/50"
+              )}
+              aria-pressed={paymentMethod === option.id}
+            >
+              <option.icon
+                className={cn(
+                  "size-4 shrink-0",
+                  paymentMethod === option.id
+                    ? "text-primary"
+                    : "text-muted-foreground"
+                )}
+                aria-hidden="true"
+              />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{option.label}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {option.hint}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-4 py-3">
         <span className="text-sm text-muted-foreground">
           {quantity} × {formatPrice(pizza.price)}
@@ -164,9 +269,21 @@ export function OrderForm({ pizza }: { pizza: ApiPizza }) {
         <span className="font-semibold text-brand">{formatPrice(total)}</span>
       </div>
 
-      <Button type="submit" size="lg" disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" /> : <ShoppingBag />}
-        {pending ? "Placing order…" : "Place order"}
+      <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>
+        {pending ? (
+          <Loader2 className="animate-spin" />
+        ) : paymentMethod === "stripe" ? (
+          <CreditCard />
+        ) : (
+          <ShoppingBag />
+        )}
+        {pending
+          ? paymentMethod === "stripe"
+            ? "Redirecting to Stripe…"
+            : "Placing order…"
+          : paymentMethod === "stripe"
+            ? `Pay ${formatPrice(total)} with Stripe`
+            : "Place cash order"}
       </Button>
     </form>
   )

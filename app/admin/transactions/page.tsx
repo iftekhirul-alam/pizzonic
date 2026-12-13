@@ -2,7 +2,10 @@ import type { Metadata } from "next"
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { OrderActions } from "@/components/orders/order-actions"
-import { OrderStatusBadge } from "@/components/orders/order-status-badge"
+import {
+  OrderPaymentBadge,
+  OrderStatusBadge,
+} from "@/components/orders/order-status-badge"
 import { ButtonLink } from "@/components/ui/button-link"
 import { formatPrice, type ApiOrder } from "@/lib/api"
 import { formatDate, orderNumber } from "@/lib/format"
@@ -112,7 +115,13 @@ export default async function AdminTransactionsPage() {
                         {formatPrice(order.total)}
                       </td>
                       <td className="px-4 py-3">
-                        <OrderStatusBadge status={order.status} />
+                        <div className="flex flex-wrap gap-1.5">
+                          <OrderStatusBadge status={order.status} />
+                          <OrderPaymentBadge
+                            paymentMethod={order.paymentMethod}
+                            paymentStatus={order.paymentStatus}
+                          />
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <OrderActions
@@ -129,8 +138,9 @@ export default async function AdminTransactionsPage() {
           )}
 
           <p className="mt-4 text-xs text-muted-foreground">
-            Gross value excludes rejected and cancelled orders. Payment
-            processing is not connected yet, so no card transactions are stored.
+            Gross value excludes rejected and cancelled orders. Card payments
+            are processed through Stripe Checkout; cash orders are collected on
+            delivery.
           </p>
         </>
       )}

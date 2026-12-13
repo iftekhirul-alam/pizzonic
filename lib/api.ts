@@ -96,6 +96,9 @@ export type ApiOrder = {
   items: ApiOrderItem[]
   total: number
   status: OrderStatus
+  paymentMethod?: "cash" | "stripe"
+  paymentStatus?: "unpaid" | "paid" | "refunded"
+  paidAt?: string | null
   deliveryDate: string
   address: string
   phone: string
@@ -115,6 +118,7 @@ export type ApiVendorProfile = {
   phone: string
   plan: VendorPlan
   premiumSince: string | null
+  stripeSubscriptionId?: string | null
   createdAt: string
   updatedAt: string
 }

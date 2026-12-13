@@ -4,50 +4,152 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Check, Crown, Loader2, Sparkles } from "lucide-react"
 
-import { API_URL } from "@/lib/api-url"
-import type { ApiVendorProfile } from "@/lib/api"
-import { formatDate } from "@/lib/format"
-import { FREE_MENU_LIMIT, premiumBenefits } from "@/lib/plans"
 import { Button } from "@/components/ui/button"
+import {
+  extractApiError,
+  type ApiErrorPayload,
+  type ApiVendorProfile,
+} from "@/lib/api"
+import { API_URL } from "@/lib/api-url"
+import { formatDate } from "@/lib/format"
+import {
+  FREE_MENU_LIMIT,
+  PREMIUM_PRICE_LABEL,
+  premiumBenefits,
+} from "@/lib/plans"
 
 /**
- * Free vs Premium. Upgrading is instant here because the project has no payment
- * processor; the server checks the plan for menu limits and homepage placement.
+ * Free vs Premium backed by Stripe Checkout (`mode: "subscription"`).
+ * When returning from Stripe (`checkout=success&session_id=...`), this panel
+ * verifies the session with `pizzonic-server` so local dev activates Premium
+ * immediately without needing a webhook tunnel.
  */
 export function SubscriptionPanel({
   profile,
   menuCount,
+  checkoutStatus,
+  sessionId,
 }: {
   profile: ApiVendorProfile
   menuCount: number
+  checkoutStatus?: string
+  sessionId?: string
 }) {
   const router = useRouter()
   const [pending, setPending] = React.useState<"upgrade" | "cancel" | null>(null)
+  const [verifying, setVerifying] = React.useState(
+    Boolean(checkoutStatus === "success" && sessionId && profile.plan !== "premium")
+  )
+  const [notice, setNotice] = React.useState<string | null>(
+    checkoutStatus === "cancelled"
+      ? "Stripe checkout was cancelled — your plan was not changed."
+      : null
+  )
   const [error, setError] = React.useState<string | null>(null)
 
   const isPremium = profile.plan === "premium"
 
-  async function changePlan(action: "upgrade" | "cancel") {
-    setPending(action)
+  React.useEffect(() => {
+    if (checkoutStatus !== "success" || !sessionId || isPremium) {
+      return
+    }
+
+    let active = true
+
+    fetch(`${API_URL}/api/stripe/verify`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId }),
+    })
+      .then(async (response) => {
+        const payload = (await response.json().catch(() => null)) as ApiErrorPayload
+        if (!active) return
+
+        if (!response.ok) {
+          setError(
+            extractApiError(payload, "Could not confirm your Premium payment.")
+              .message
+          )
+          return
+        }
+
+        setNotice("Welcome to Vendor Premium! Unlimited menu items unlocked.")
+        router.replace("/vendor#subscription")
+        router.refresh()
+      })
+      .catch(() => {
+        if (active) {
+          setError(
+            "Could not reach the server. Is pizzonic-server running on port 8000?"
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setVerifying(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [checkoutStatus, sessionId, isPremium, router])
+
+  async function upgradeWithStripe() {
+    setPending("upgrade")
     setError(null)
+    setNotice(null)
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/stripe/checkout/subscription`,
+        {
+          method: "POST",
+          credentials: "include",
+        }
+      )
+
+      const payload = (await response.json().catch(() => null)) as
+        | (NonNullable<ApiErrorPayload> & { data?: { url?: string } })
+        | null
+
+      if (!response.ok || !payload?.data?.url) {
+        setError(
+          extractApiError(payload, "Could not start Stripe checkout.").message
+        )
+        setPending(null)
+        return
+      }
+
+      window.location.href = payload.data.url
+    } catch {
+      setError(
+        "Could not reach the server. Is pizzonic-server running on port 8000?"
+      )
+      setPending(null)
+    }
+  }
+
+  async function cancelPlan() {
+    setPending("cancel")
+    setError(null)
+    setNotice(null)
 
     try {
       const response = await fetch(`${API_URL}/api/vendor/subscription`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action: "cancel" }),
       })
 
-      const payload = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null
+      const payload = (await response.json().catch(() => null)) as ApiErrorPayload
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Could not change your plan.")
+        setError(extractApiError(payload, "Could not cancel your plan.").message)
         return
       }
 
+      setNotice("Premium subscription cancelled. You are now on the Free plan.")
       router.refresh()
     } catch {
       setError(
@@ -68,7 +170,7 @@ export function SubscriptionPanel({
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {isPremium
-              ? `Premium since ${profile.premiumSince ? formatDate(profile.premiumSince) : "today"}.`
+              ? `Premium (${PREMIUM_PRICE_LABEL}) since ${profile.premiumSince ? formatDate(profile.premiumSince) : "today"}.`
               : `Free plan · ${menuCount} of ${FREE_MENU_LIMIT} menu items used.`}
           </p>
         </div>
@@ -118,6 +220,22 @@ export function SubscriptionPanel({
         ))}
       </ul>
 
+      {verifying ? (
+        <p className="mt-4 flex items-center gap-2 rounded-md border bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" />
+          Confirming your Stripe subscription…
+        </p>
+      ) : null}
+
+      {notice ? (
+        <p
+          role="status"
+          className="mt-4 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
+        >
+          {notice}
+        </p>
+      ) : null}
+
       {error ? (
         <p
           role="alert"
@@ -131,27 +249,29 @@ export function SubscriptionPanel({
         {isPremium ? (
           <Button
             variant="outline"
-            disabled={pending !== null}
-            onClick={() => changePlan("cancel")}
+            disabled={pending !== null || verifying}
+            onClick={cancelPlan}
           >
             {pending === "cancel" ? <Loader2 className="animate-spin" /> : null}
             Cancel Premium
           </Button>
         ) : (
           <Button
-            disabled={pending !== null}
-            onClick={() => changePlan("upgrade")}
+            disabled={pending !== null || verifying}
+            onClick={upgradeWithStripe}
           >
             {pending === "upgrade" ? (
               <Loader2 className="animate-spin" />
             ) : (
               <Crown />
             )}
-            Upgrade to Premium
+            {pending === "upgrade"
+              ? "Redirecting to Stripe…"
+              : `Upgrade to Premium (${PREMIUM_PRICE_LABEL})`}
           </Button>
         )}
         <p className="text-xs text-muted-foreground">
-          Demo plan change — no payment is taken.
+          Billed securely via Stripe Checkout. Cancel anytime.
         </p>
       </div>
     </div>

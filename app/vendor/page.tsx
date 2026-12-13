@@ -21,8 +21,22 @@ import { requireRole } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Vendor Dashboard" }
 
-export default async function VendorDashboardPage() {
+function first(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? ""
+}
+
+export default async function VendorDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    checkout?: string | string[]
+    session_id?: string | string[]
+  }>
+}) {
   const user = await requireRole(["vendor"], "/vendor")
+  const params = await searchParams
+  const checkoutStatus = first(params.checkout)
+  const sessionId = first(params.session_id)
 
   let profile: ApiVendorProfile | null = null
   let pizzas: ApiPizza[] = []
@@ -98,7 +112,12 @@ export default async function VendorDashboardPage() {
           </div>
 
           <div id="subscription" className="scroll-mt-24">
-            <SubscriptionPanel profile={profile} menuCount={countedItems} />
+            <SubscriptionPanel
+              profile={profile}
+              menuCount={countedItems}
+              checkoutStatus={checkoutStatus}
+              sessionId={sessionId}
+            />
           </div>
 
           <section className="rounded-xl border bg-card p-6 shadow-sm">

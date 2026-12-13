@@ -26,12 +26,20 @@ import { getServerSession } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Pizza details" }
 
+function first(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? ""
+}
+
 export default async function PizzaDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ checkout?: string | string[] }>
 }) {
   const { slug } = await params
+  const query = await searchParams
+  const checkoutCancelled = first(query.checkout) === "cancelled"
   const signInHref = `/sign-in?next=${encodeURIComponent(`/menu/${slug}`)}`
 
   // The brief gates View Details behind sign-in, even though browsing the menu
@@ -210,7 +218,7 @@ export default async function PizzaDetailPage({
               <div className="mt-8 rounded-2xl border bg-card p-6 shadow-sm">
                 <h2 className="text-lg font-semibold">Order this pizza</h2>
                 <div className="mt-4">
-                  <OrderForm pizza={pizza} />
+                  <OrderForm pizza={pizza} cancelled={checkoutCancelled} />
                 </div>
               </div>
             ) : user.role === "admin" ? (

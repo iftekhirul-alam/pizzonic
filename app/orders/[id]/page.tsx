@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { OrderActions } from "@/components/orders/order-actions"
 import {
+  OrderPaymentBadge,
   OrderStatusBadge,
   orderStatusLabels,
 } from "@/components/orders/order-status-badge"
@@ -57,6 +58,10 @@ export default async function OrderDetailPage({
       actions={
         <>
           <OrderStatusBadge status={order.status} className="px-3 py-1.5 text-sm" />
+          <OrderPaymentBadge
+            paymentMethod={order.paymentMethod}
+            paymentStatus={order.paymentStatus}
+          />
           {user.role === "customer" ? (
             <ButtonLink href="/orders" variant="outline">
               All orders

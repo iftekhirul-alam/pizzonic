@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google"
+import Script from "next/script"
 
 import "./globals.css"
 import { Footer } from "@/components/layout/footer"
@@ -47,6 +48,10 @@ export default function RootLayout({
       )}
     >
       <body suppressHydrationWarning>
+        <Script id="pizzonic-theme-init" strategy="beforeInteractive">
+          {`(function(){try{var t=localStorage.getItem('theme')||'system';var r=t==='system'?(window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t;var d=document.documentElement;d.classList.remove('light','dark');d.classList.add(r);d.style.colorScheme=r;}catch(e){}})();`}
+        </Script>
+        <Script src="https://js.stripe.com/v3/" strategy="afterInteractive" />
         <ThemeProvider>
           <div className="flex min-h-svh flex-col">
             <Navbar />
