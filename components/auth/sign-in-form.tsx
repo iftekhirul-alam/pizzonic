@@ -6,20 +6,11 @@ import { Loader2 } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
 import { primaryRole } from "@/lib/auth-types"
-import { dashboardPathFor } from "@/lib/roles"
+import { dashboardPathFor, safeNextPath } from "@/lib/roles"
 import { AuthDivider, GoogleAuthButton } from "@/components/auth/google-auth-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-
-function safeNextPath(next: string | undefined) {
-  // Only allow same-site absolute paths: "//evil.com" is protocol-relative.
-  if (!next || !next.startsWith("/") || next.startsWith("//")) {
-    return null
-  }
-
-  return next
-}
 
 export function SignInForm({ next }: { next?: string }) {
   const router = useRouter()

@@ -1,11 +1,20 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
 import { SignUpForm } from "@/components/auth/sign-up-form"
 import { ButtonLink } from "@/components/ui/button-link"
+import { dashboardPathFor } from "@/lib/roles"
+import { getServerSession } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Sign Up" }
 
-export default function SignUpPage() {
+export default async function SignUpPage() {
+  const user = await getServerSession()
+
+  if (user) {
+    redirect(dashboardPathFor(user.role))
+  }
+
   return (
     <div className="bg-oven-mesh px-4 py-16 md:py-24">
       <div className="animate-fade-up mx-auto w-full max-w-md">

@@ -12,6 +12,16 @@ export function dashboardPathFor(role: UserRole): string {
   }
 }
 
+/**
+ * Only allow same-site absolute paths (`//evil.com` is protocol-relative).
+ */
+export function safeNextPath(next?: string | null): string | null {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) {
+    return null
+  }
+  return next
+}
+
 export const roleLabels: Record<UserRole, string> = {
   customer: "Customer",
   vendor: "Vendor",

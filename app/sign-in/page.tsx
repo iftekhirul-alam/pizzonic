@@ -1,7 +1,10 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
 import { SignInForm } from "@/components/auth/sign-in-form"
 import { ButtonLink } from "@/components/ui/button-link"
+import { dashboardPathFor, safeNextPath } from "@/lib/roles"
+import { getServerSession } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Sign In" }
 
@@ -16,6 +19,11 @@ export default async function SignInPage({
 }) {
   const params = await searchParams
   const next = first(params.next)
+  const user = await getServerSession()
+
+  if (user) {
+    redirect(safeNextPath(next) ?? dashboardPathFor(user.role))
+  }
 
   return (
     <div className="bg-oven-mesh px-4 py-16 md:py-24">
