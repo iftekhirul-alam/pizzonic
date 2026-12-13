@@ -6,7 +6,7 @@
  * browser with the session cookie.
  */
 
-import { API_URL } from "@/lib/api-url"
+import { API_URL, SERVER_API_URL } from "@/lib/api-url"
 import type { UserRole } from "@/lib/auth-types"
 
 export type ApiCategory = {
@@ -239,7 +239,8 @@ type Envelope<T> = { data: T }
 type ListEnvelope<T> = { data: T[]; meta: PaginationMeta }
 
 async function request<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
+  const baseUrl = typeof window === "undefined" ? SERVER_API_URL : API_URL
+  const response = await fetch(`${baseUrl}${path}`, {
     cache: "no-store",
     headers: { Accept: "application/json" },
   })

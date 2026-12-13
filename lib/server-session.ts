@@ -1,17 +1,16 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { SERVER_API_URL } from "@/lib/api-url"
 import { toAuthUser, type AuthUser, type UserRole } from "@/lib/auth-types"
 import { dashboardPathFor } from "@/lib/roles"
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
 
 /**
  * Read the signed-in user on the server (Server Components, layouts).
  *
- * The session cookie belongs to the API origin but lives on `localhost`, so it
- * is sent to this app too. We forward it to Better Auth's `get-session`
- * endpoint instead of reimplementing session parsing.
+ * Better Auth cookies are issued on the frontend origin (locally via shared
+ * `localhost`, in production via the `/api/*` rewrite), so Server Components
+ * forward them to `SERVER_API_URL`'s `get-session` endpoint.
  */
 export async function getServerSession(): Promise<AuthUser | null> {
   const cookieStore = await cookies()
@@ -25,7 +24,7 @@ export async function getServerSession(): Promise<AuthUser | null> {
   }
 
   try {
-    const response = await fetch(`${API_URL}/api/auth/get-session`, {
+    const response = await fetch(`${SERVER_API_URL}/api/auth/get-session`, {
       headers: { cookie },
       cache: "no-store",
     })

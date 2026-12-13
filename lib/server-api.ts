@@ -12,12 +12,12 @@ import {
   type TransactionStatus,
   type VendorApplicationStatus,
 } from "@/lib/api"
-import { API_URL } from "@/lib/api-url"
+import { SERVER_API_URL } from "@/lib/api-url"
 
 async function exchangeJwt(cookie: string): Promise<string | null> {
   if (!cookie) return null
   try {
-    const response = await fetch(`${API_URL}/api/auth/token`, {
+    const response = await fetch(`${SERVER_API_URL}/api/auth/token`, {
       cache: "no-store",
       headers: { Accept: "application/json", cookie },
     })
@@ -44,7 +44,7 @@ export async function serverApiGet<T>(path: string): Promise<T> {
 
   const jwt = await exchangeJwt(cookie)
 
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${SERVER_API_URL}${path}`, {
     cache: "no-store",
     headers: {
       Accept: "application/json",
