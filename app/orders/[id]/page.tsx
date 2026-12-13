@@ -41,6 +41,12 @@ export default async function OrderDetailPage({
         <p className="mt-2 text-muted-foreground">
           Is pizzonic-server running on port 8000?
         </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <ButtonLink href="/orders" variant="outline">
+            My Orders
+          </ButtonLink>
+          <ButtonLink href="/menu">Explore Pizza Menu</ButtonLink>
+        </div>
       </div>
     )
   }
