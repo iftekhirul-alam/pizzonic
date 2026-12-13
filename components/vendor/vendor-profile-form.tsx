@@ -4,7 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 import {
   extractApiError,
   type ApiErrorPayload,
@@ -36,9 +36,8 @@ export function VendorProfileForm({ profile }: { profile: ApiVendorProfile }) {
     }
 
     try {
-      const response = await fetch(`${API_URL}/api/vendor/profile`, {
+      const response = await apiFetch("/api/vendor/profile", {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       })

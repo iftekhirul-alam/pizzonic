@@ -16,7 +16,7 @@ import {
   XCircle,
 } from "lucide-react"
 
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 import {
   extractApiError,
   formatPrice,
@@ -146,11 +146,10 @@ export function VendorMenuManager({
         isSpicy: form.get("isSpicy") === "on",
       }
 
-      const response = await fetch(
-        editing ? `${API_URL}/api/pizzas/${editing.id}` : `${API_URL}/api/pizzas`,
+      const response = await apiFetch(
+        editing ? `/api/pizzas/${editing.id}` : "/api/pizzas",
         {
           method: editing ? "PATCH" : "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         }
@@ -190,9 +189,8 @@ export function VendorMenuManager({
     setBusy(`review:${pizza.id}`)
 
     try {
-      const response = await fetch(`${API_URL}/api/pizzas/${pizza.id}`, {
+      const response = await apiFetch(`/api/pizzas/${pizza.id}`, {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, rejectionReason }),
       })
@@ -231,9 +229,8 @@ export function VendorMenuManager({
     setBusy(`delete:${pizza.id}`)
 
     try {
-      const response = await fetch(`${API_URL}/api/pizzas/${pizza.id}`, {
+      const response = await apiFetch(`/api/pizzas/${pizza.id}`, {
         method: "DELETE",
-        credentials: "include",
       })
 
       const payload = (await response.json().catch(() => null)) as

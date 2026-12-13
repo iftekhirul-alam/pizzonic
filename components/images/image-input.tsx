@@ -4,7 +4,7 @@
 import * as React from "react"
 import { ImagePlus, Link2, Loader2, Upload, X } from "lucide-react"
 
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -84,9 +84,8 @@ export function ImageInput({
         const body = new FormData()
         body.set("file", file)
 
-        const response = await fetch(`${API_URL}/api/uploads`, {
+        const response = await apiFetch("/api/uploads", {
           method: "POST",
-          credentials: "include",
           body,
         })
 

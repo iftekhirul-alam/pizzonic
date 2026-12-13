@@ -13,7 +13,7 @@ import {
   type ApiErrorPayload,
   type ApiVendorApplication,
 } from "@/lib/api"
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 import { formatDate } from "@/lib/format"
 
 const statusStyles = {
@@ -138,9 +138,8 @@ export function VendorApplicationForm({
     setPending(true)
 
     try {
-      const response = await fetch(`${API_URL}/api/vendor-applications`, {
+      const response = await apiFetch("/api/vendor-applications", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       })

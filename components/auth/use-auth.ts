@@ -1,5 +1,6 @@
 "use client"
 
+import { clearClientJwt } from "@/lib/api-client"
 import { authClient } from "@/lib/auth-client"
 import { toAuthUser, type AuthUser } from "@/lib/auth-types"
 
@@ -16,6 +17,7 @@ export function useAuth() {
   const user: AuthUser | null = data?.user ? toAuthUser(data.user) : null
 
   async function signOut() {
+    clearClientJwt()
     await authClient.signOut()
     // signOut clears the cookie, but the shared session store is not always
     // updated by the client, so pull the (now empty) session explicitly.

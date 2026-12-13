@@ -4,7 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 import type { ApiAdminUser } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 
@@ -40,9 +40,8 @@ export function AdminUserActions({
     setError(null)
 
     try {
-      const response = await fetch(`${API_URL}/api/admin/users/${user.id}`, {
+      const response = await apiFetch(`/api/admin/users/${user.id}`, {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       })

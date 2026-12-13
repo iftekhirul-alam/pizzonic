@@ -14,7 +14,7 @@ import {
   type ApiOrder,
   type ApiPizza,
 } from "@/lib/api"
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 
 function isoDate(offsetDays = 0) {
@@ -70,9 +70,8 @@ export function OrderForm({
 
     try {
       if (paymentMethod === "stripe") {
-        const response = await fetch(`${API_URL}/api/stripe/checkout/order`, {
+        const response = await apiFetch("/api/stripe/checkout/order", {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         })
@@ -93,9 +92,8 @@ export function OrderForm({
         return
       }
 
-      const response = await fetch(`${API_URL}/api/orders`, {
+      const response = await apiFetch("/api/orders", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       })

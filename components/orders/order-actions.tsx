@@ -4,7 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 import type { OrderStatus } from "@/lib/api"
 import type { UserRole } from "@/lib/auth-types"
 import { Button } from "@/components/ui/button"
@@ -87,9 +87,8 @@ export function OrderActions({
     setError(null)
 
     try {
-      const response = await fetch(`${API_URL}/api/orders/${orderId}`, {
+      const response = await apiFetch(`/api/orders/${orderId}`, {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       })

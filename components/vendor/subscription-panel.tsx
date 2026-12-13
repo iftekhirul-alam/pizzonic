@@ -10,7 +10,7 @@ import {
   type ApiErrorPayload,
   type ApiVendorProfile,
 } from "@/lib/api"
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 import { formatDate } from "@/lib/format"
 import {
   FREE_MENU_LIMIT,
@@ -56,9 +56,8 @@ export function SubscriptionPanel({
 
     let active = true
 
-    fetch(`${API_URL}/api/stripe/verify`, {
+    apiFetch("/api/stripe/verify", {
       method: "POST",
-      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId }),
     })
@@ -100,13 +99,9 @@ export function SubscriptionPanel({
     setNotice(null)
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/stripe/checkout/subscription`,
-        {
-          method: "POST",
-          credentials: "include",
-        }
-      )
+      const response = await apiFetch("/api/stripe/checkout/subscription", {
+        method: "POST",
+      })
 
       const payload = (await response.json().catch(() => null)) as
         | (NonNullable<ApiErrorPayload> & { data?: { url?: string } })
@@ -135,9 +130,8 @@ export function SubscriptionPanel({
     setNotice(null)
 
     try {
-      const response = await fetch(`${API_URL}/api/vendor/subscription`, {
+      const response = await apiFetch("/api/vendor/subscription", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "cancel" }),
       })

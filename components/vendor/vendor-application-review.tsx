@@ -4,7 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Check, Loader2, X } from "lucide-react"
 
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 import type { ApiVendorApplication } from "@/lib/api"
 import { formatDate } from "@/lib/format"
 import { Button } from "@/components/ui/button"
@@ -30,11 +30,10 @@ export function VendorApplicationReview({
     setError(null)
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/vendor-applications/${application.id}`,
+      const response = await apiFetch(
+        `/api/vendor-applications/${application.id}`,
         {
           method: "PATCH",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status }),
         }

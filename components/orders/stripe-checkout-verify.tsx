@@ -6,7 +6,7 @@ import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react"
 
 import { ButtonLink } from "@/components/ui/button-link"
 import { extractApiError, type ApiErrorPayload, type ApiOrder } from "@/lib/api"
-import { API_URL } from "@/lib/api-url"
+import { apiFetch } from "@/lib/api-client"
 
 /**
  * Verifies a completed Stripe Checkout session with `pizzonic-server`, creates
@@ -26,9 +26,8 @@ export function StripeCheckoutVerify({ sessionId }: { sessionId: string }) {
     if (!sessionId) return
     let active = true
 
-    fetch(`${API_URL}/api/stripe/verify`, {
+    apiFetch("/api/stripe/verify", {
       method: "POST",
-      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId }),
     })

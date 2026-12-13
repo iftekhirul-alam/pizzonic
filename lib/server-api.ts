@@ -12,11 +12,26 @@ import {
 } from "@/lib/api"
 import { API_URL } from "@/lib/api-url"
 
+async function exchangeJwt(cookie: string): Promise<string | null> {
+  if (!cookie) return null
+  try {
+    const response = await fetch(`${API_URL}/api/auth/token`, {
+      cache: "no-store",
+      headers: { Accept: "application/json", cookie },
+    })
+    if (!response.ok) return null
+    const payload = (await response.json().catch(() => null)) as {
+      token?: string
+    } | null
+    return typeof payload?.token === "string" ? payload.token : null
+  } catch {
+    return null
+  }
+}
+
 /**
- * Server-side API access that carries the visitor's session cookie.
- *
- * Catalogue reads are public, but "my application" and admin lists are not, so
- * these requests forward the cookie the same way Better Auth receives it.
+ * Server-side API access that exchanges the visitor's session cookie for a
+ * signed JWT and forwards `Authorization: Bearer <jwt>` to `pizzonic-server`.
  */
 export async function serverApiGet<T>(path: string): Promise<T> {
   const cookieStore = await cookies()
@@ -25,11 +40,14 @@ export async function serverApiGet<T>(path: string): Promise<T> {
     .map((entry) => `${entry.name}=${entry.value}`)
     .join("; ")
 
+  const jwt = await exchangeJwt(cookie)
+
   const response = await fetch(`${API_URL}${path}`, {
     cache: "no-store",
     headers: {
       Accept: "application/json",
       ...(cookie ? { cookie } : {}),
+      ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
     },
   })
 
