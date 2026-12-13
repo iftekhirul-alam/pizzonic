@@ -77,11 +77,19 @@ export default async function HomePage() {
   let premiumPicks = false
 
   try {
-    const promoted = await getPizzas({ featured: true, limit: 3 })
+    const promoted = await getPizzas({ featured: true, limit: 6 })
     premiumPicks = promoted.data.length > 0
-    featured = premiumPicks
-      ? promoted.data
-      : (await getPizzas({ limit: 3 })).data
+
+    if (promoted.data.length >= 6) {
+      featured = promoted.data
+    } else {
+      const fallback = (await getPizzas({ limit: 6 })).data
+      const seen = new Set(promoted.data.map((item) => item.id))
+      featured = [
+        ...promoted.data,
+        ...fallback.filter((item) => !seen.has(item.id)),
+      ].slice(0, 6)
+    }
   } catch {
     // The menu page shows a full error state; the home page skips the
     // featured section when the API is offline.
