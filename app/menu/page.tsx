@@ -87,7 +87,7 @@ export default async function MenuPage({
       }),
     ])
 
-    categories = categoriesResult
+    categories = categoriesResult.filter((item) => item.isActive)
     locations = locationsResult
     pizzas = pizzasResult.data
     meta = pizzasResult.meta

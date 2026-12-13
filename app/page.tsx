@@ -3,19 +3,28 @@ import Link from "next/link"
 import {
   ArrowRight,
   Clock,
+  Coffee,
   CreditCard,
   Flame,
+  Leaf,
   Pizza as PizzaIcon,
   Sparkles,
   Store,
   Truck,
+  Utensils,
   UtensilsCrossed,
 } from "lucide-react"
 
 import { FadeIn, Reveal } from "@/components/motion/reveal"
 import { PizzaCard } from "@/components/pizza/pizza-card"
 import { ButtonLink } from "@/components/ui/button-link"
-import { formatPrice, getPizzas, type ApiPizza } from "@/lib/api"
+import {
+  formatPrice,
+  getCategories,
+  getPizzas,
+  type ApiCategory,
+  type ApiPizza,
+} from "@/lib/api"
 import { cn } from "@/lib/utils"
 
 const highlights = [
@@ -72,12 +81,47 @@ const stats = [
   { value: "30m", label: "Average delivery" },
 ]
 
+const categoryVisuals: Record<
+  string,
+  { icon: typeof PizzaIcon; tone: string }
+> = {
+  classic: {
+    icon: PizzaIcon,
+    tone: "bg-primary/12 text-primary border-primary/25",
+  },
+  vegetarian: {
+    icon: Leaf,
+    tone: "bg-success/12 text-success border-success/25",
+  },
+  "meat-lovers": {
+    icon: Flame,
+    tone: "bg-brand/12 text-brand border-brand/25",
+  },
+  gourmet: {
+    icon: Sparkles,
+    tone: "bg-highlight/15 text-highlight-foreground dark:text-highlight border-highlight/30",
+  },
+  "sides-appetizers": {
+    icon: Utensils,
+    tone: "bg-secondary text-foreground border-border",
+  },
+  "beverages-desserts": {
+    icon: Coffee,
+    tone: "bg-accent text-accent-foreground border-border",
+  },
+}
+
 export default async function HomePage() {
+  let categories: ApiCategory[] = []
   let featured: ApiPizza[] = []
   let premiumPicks = false
 
   try {
-    const promoted = await getPizzas({ featured: true, limit: 6 })
+    const [loadedCategories, promoted] = await Promise.all([
+      getCategories(),
+      getPizzas({ featured: true, limit: 6 }),
+    ])
+    categories = loadedCategories.filter((item) => item.isActive)
     premiumPicks = promoted.data.length > 0
 
     if (promoted.data.length >= 6) {
@@ -315,6 +359,83 @@ export default async function HomePage() {
                 <PizzaCard pizza={pizza} />
               </Reveal>
             ))}
+          </div>
+        </section>
+      ) : null}
+
+      {categories.length > 0 ? (
+        <section className="border-t bg-card/40 py-16 md:py-20">
+          <div className="mx-auto w-full max-w-6xl px-4">
+            <Reveal>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <span className="text-xs font-semibold tracking-wider text-primary uppercase">
+                    Explore by category
+                  </span>
+                  <h2 className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">
+                    Pizza categories for every craving
+                  </h2>
+                  <p className="mt-1 text-muted-foreground">
+                    Jump straight to classics, meat lovers, gourmet creations or
+                    sides and drinks.
+                  </p>
+                </div>
+                <ButtonLink
+                  href="/menu"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full px-4"
+                >
+                  View all items
+                  <ArrowRight />
+                </ButtonLink>
+              </div>
+            </Reveal>
+
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {categories.map((category, index) => {
+                const visual = categoryVisuals[category.slug] ?? {
+                  icon: PizzaIcon,
+                  tone: "bg-primary/12 text-primary border-primary/25",
+                }
+                const Icon = visual.icon
+
+                return (
+                  <Reveal key={category.id} delay={index * 70}>
+                    <Link
+                      href={`/menu?category=${encodeURIComponent(category.slug)}`}
+                      className="card-interactive group flex h-full flex-col justify-between rounded-2xl border bg-card p-6 shadow-xs"
+                    >
+                      <div>
+                        <div
+                          className={cn(
+                            "inline-flex size-11 items-center justify-center rounded-xl border",
+                            visual.tone
+                          )}
+                        >
+                          <Icon className="size-5" aria-hidden="true" />
+                        </div>
+                        <h3 className="mt-4 text-lg font-semibold tracking-tight transition-colors group-hover:text-primary">
+                          {category.name}
+                        </h3>
+                        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                          {category.description ||
+                            "Explore fresh wood-fired picks in this category."}
+                        </p>
+                      </div>
+
+                      <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                        Explore category
+                        <ArrowRight
+                          className="size-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </Link>
+                  </Reveal>
+                )
+              })}
+            </div>
           </div>
         </section>
       ) : null}
