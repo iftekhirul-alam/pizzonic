@@ -20,8 +20,8 @@ export default function SignUpPage() {
           the oven to your door.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Own a restaurant? Create a customer account first, then apply to
-          become a vendor from your dashboard.
+          Choose Customer to order fresh pizzas, or Vendor (Restaurant Owner) to
+          list your menu and manage orders.
         </p>
 
         <div className="mt-7 rounded-2xl border bg-card p-6 shadow-md sm:p-7">

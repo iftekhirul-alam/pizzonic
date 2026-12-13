@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
+import { primaryRole } from "@/lib/auth-types"
+import { dashboardPathFor } from "@/lib/roles"
 import { AuthDivider, GoogleAuthButton } from "@/components/auth/google-auth-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,7 +15,7 @@ import { Label } from "@/components/ui/label"
 function safeNextPath(next: string | undefined) {
   // Only allow same-site absolute paths: "//evil.com" is protocol-relative.
   if (!next || !next.startsWith("/") || next.startsWith("//")) {
-    return "/"
+    return null
   }
 
   return next
@@ -24,15 +26,17 @@ export function SignInForm({ next }: { next?: string }) {
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
+  const [success, setSuccess] = React.useState<string | null>(null)
   const [pending, setPending] = React.useState(false)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    setSuccess(null)
     setPending(true)
 
     try {
-      const { error: authError } = await authClient.signIn.email({
+      const { data, error: authError } = await authClient.signIn.email({
         email: email.trim(),
         password,
         rememberMe: true,
@@ -43,9 +47,23 @@ export function SignInForm({ next }: { next?: string }) {
         return
       }
 
+      const explicitNext = safeNextPath(next)
+      let target = explicitNext
+      if (!target) {
+        let signedInUser = data?.user as { role?: string | null } | undefined
+        if (!signedInUser?.role) {
+          const { data: sessionData } = await authClient.getSession()
+          signedInUser = sessionData?.user as
+            | { role?: string | null }
+            | undefined
+        }
+        target = dashboardPathFor(primaryRole(signedInUser?.role))
+      }
+
+      setSuccess("Signed in successfully. Redirecting…")
       // The session store updates immediately; refreshing lets Server
       // Components (which cannot see the cookie change) re-render too.
-      router.push(safeNextPath(next))
+      router.push(target)
       router.refresh()
     } catch {
       setError(
@@ -64,6 +82,15 @@ export function SignInForm({ next }: { next?: string }) {
           className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
           {error}
+        </p>
+      ) : null}
+
+      {success ? (
+        <p
+          role="status"
+          className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
+        >
+          {success}
         </p>
       ) : null}
 
@@ -102,7 +129,7 @@ export function SignInForm({ next }: { next?: string }) {
       </Button>
 
       <AuthDivider />
-      <GoogleAuthButton />
+      <GoogleAuthButton callbackPath={safeNextPath(next) ?? "/dashboard"} />
     </form>
   )
 }

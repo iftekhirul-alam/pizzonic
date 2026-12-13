@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
 import type { AuthUser } from "@/lib/auth-types"
 import { formatDate } from "@/lib/format"
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validatePassword } from "@/lib/password"
 
 type SessionItem = {
   id: string
@@ -232,8 +233,9 @@ function PasswordSection() {
       setError("Enter your current password.")
       return
     }
-    if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters.")
+    const passwordError = validatePassword(newPassword)
+    if (passwordError) {
+      setError(passwordError)
       return
     }
     if (newPassword !== confirmPassword) {
@@ -321,10 +323,10 @@ function PasswordSection() {
                 id="new-password"
                 type="password"
                 autoComplete="new-password"
-                minLength={8}
+                minLength={PASSWORD_MIN_LENGTH}
                 value={newPassword}
                 onChange={(event) => setNewPassword(event.target.value)}
-                placeholder="At least 8 characters"
+                placeholder={PASSWORD_HINT}
                 required
               />
             </div>

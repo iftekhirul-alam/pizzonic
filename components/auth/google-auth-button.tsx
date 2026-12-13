@@ -14,8 +14,10 @@ import { authClient } from "@/lib/auth-client"
  */
 export function GoogleAuthButton({
   label = "Continue with Google",
+  callbackPath = "/dashboard",
 }: {
   label?: string
+  callbackPath?: string
 }) {
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -29,7 +31,7 @@ export function GoogleAuthButton({
         provider: "google",
         // Absolute URL: the callback runs on the API origin (port 8000),
         // which must send the user back to the site (port 3000).
-        callbackURL: `${window.location.origin}/`,
+        callbackURL: `${window.location.origin}${callbackPath}`,
       })
 
       if (authError) {

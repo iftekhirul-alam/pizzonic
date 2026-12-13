@@ -29,6 +29,7 @@ export function ImageInput({
   multiple = false,
   required = false,
   disabled = false,
+  allowUpload = true,
   id = "image",
 }: {
   value: string[]
@@ -38,9 +39,13 @@ export function ImageInput({
   multiple?: boolean
   required?: boolean
   disabled?: boolean
+  allowUpload?: boolean
   id?: string
 }) {
-  const [mode, setMode] = React.useState<"upload" | "url">("upload")
+  const [mode, setMode] = React.useState<"upload" | "url">(
+    allowUpload ? "upload" : "url"
+  )
+  const activeMode = allowUpload ? mode : "url"
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [urlDraft, setUrlDraft] = React.useState("")
@@ -144,51 +149,53 @@ export function ImageInput({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label htmlFor={`${id}-file`}>
+        <Label htmlFor={activeMode === "upload" ? `${id}-file` : `${id}-url`}>
           {label}
           {required ? <span className="text-destructive"> *</span> : null}
         </Label>
 
-        <div
-          role="tablist"
-          aria-label={`${label} source`}
-          className="inline-flex rounded-md border bg-muted/50 p-0.5"
-        >
-          {(
-            [
-              { mode: "upload" as const, label: "Upload", icon: Upload },
-              { mode: "url" as const, label: "Image URL", icon: Link2 },
-            ]
-          ).map((option) => (
-            <button
-              key={option.mode}
-              type="button"
-              role="tab"
-              aria-selected={mode === option.mode}
-              onClick={() => {
-                setMode(option.mode)
-                setError(null)
-              }}
-              disabled={disabled || busy}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors",
-                mode === option.mode
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <option.icon className="size-3.5" aria-hidden="true" />
-              {option.label}
-            </button>
-          ))}
-        </div>
+        {allowUpload ? (
+          <div
+            role="tablist"
+            aria-label={`${label} source`}
+            className="inline-flex rounded-md border bg-muted/50 p-0.5"
+          >
+            {(
+              [
+                { mode: "upload" as const, label: "Upload", icon: Upload },
+                { mode: "url" as const, label: "Image URL", icon: Link2 },
+              ]
+            ).map((option) => (
+              <button
+                key={option.mode}
+                type="button"
+                role="tab"
+                aria-selected={activeMode === option.mode}
+                onClick={() => {
+                  setMode(option.mode)
+                  setError(null)
+                }}
+                disabled={disabled || busy}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors",
+                  activeMode === option.mode
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <option.icon className="size-3.5" aria-hidden="true" />
+                {option.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {description ? (
         <p className="text-xs text-muted-foreground">{description}</p>
       ) : null}
 
-      {mode === "upload" ? (
+      {activeMode === "upload" ? (
         <>
           <input
             ref={inputRef}
