@@ -257,6 +257,8 @@ export async function getCategories(): Promise<ApiCategory[]> {
   return data
 }
 
+export type PizzaSort = "name" | "price_asc" | "price_desc"
+
 export type PizzaQuery = {
   search?: string
   category?: string
@@ -264,6 +266,7 @@ export type PizzaQuery = {
   available?: boolean
   featured?: boolean
   status?: "all" | PizzaStatus
+  sort?: PizzaSort
   page?: number
   limit?: number
 }
@@ -283,6 +286,7 @@ export async function getPizzas(
     params.set("featured", String(query.featured))
   }
   if (query.status) params.set("status", query.status)
+  if (query.sort && query.sort !== "name") params.set("sort", query.sort)
   if (query.page) params.set("page", String(query.page))
   if (query.limit) params.set("limit", String(query.limit))
 

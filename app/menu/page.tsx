@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { MapPin, Search, SlidersHorizontal } from "lucide-react"
+import { ArrowUpDown, MapPin, Search, SlidersHorizontal } from "lucide-react"
 
 import { Reveal } from "@/components/motion/reveal"
 import { PizzaCard } from "@/components/pizza/pizza-card"
@@ -15,6 +15,7 @@ import {
   type ApiCategory,
   type ApiPizza,
   type PaginationMeta,
+  type PizzaSort,
 } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
@@ -28,6 +29,7 @@ type MenuSearchParams = {
   q?: string | string[]
   category?: string | string[]
   location?: string | string[]
+  sort?: string | string[]
   page?: string | string[]
 }
 
@@ -39,17 +41,20 @@ function menuHref({
   q,
   category,
   location,
+  sort,
   page,
 }: {
   q?: string
   category?: string
   location?: string
+  sort?: PizzaSort
   page?: number
 }) {
   const params = new URLSearchParams()
   if (q) params.set("q", q)
   if (category) params.set("category", category)
   if (location) params.set("location", location)
+  if (sort && sort !== "name") params.set("sort", sort)
   if (page && page > 1) params.set("page", String(page))
 
   const query = params.toString()
@@ -65,6 +70,9 @@ export default async function MenuPage({
   const q = first(params.q)?.trim() ?? ""
   const category = first(params.category) ?? ""
   const location = first(params.location) ?? ""
+  const rawSort = first(params.sort)
+  const sort: PizzaSort =
+    rawSort === "price_asc" || rawSort === "price_desc" ? rawSort : "name"
   const parsedPage = Number(first(params.page))
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1
 
@@ -82,6 +90,7 @@ export default async function MenuPage({
         search: q || undefined,
         category: category || undefined,
         location: location || undefined,
+        sort,
         page,
         limit: 9,
       }),
@@ -129,6 +138,9 @@ export default async function MenuPage({
             {location ? (
               <input type="hidden" name="location" value={location} />
             ) : null}
+            {sort !== "name" ? (
+              <input type="hidden" name="sort" value={sort} />
+            ) : null}
             <Input
               type="search"
               name="q"
@@ -172,7 +184,7 @@ export default async function MenuPage({
                 aria-hidden="true"
               />
               <Link
-                href={menuHref({ q, location })}
+                href={menuHref({ q, location, sort })}
                 className={cn(
                   buttonVariants({
                     variant: category ? "outline" : "default",
@@ -186,7 +198,7 @@ export default async function MenuPage({
               {categories.map((item) => (
                 <Link
                   key={item.id}
-                  href={menuHref({ q, category: item.slug, location })}
+                  href={menuHref({ q, category: item.slug, location, sort })}
                   className={cn(
                     buttonVariants({
                       variant: category === item.slug ? "default" : "outline",
@@ -207,7 +219,7 @@ export default async function MenuPage({
                   Location
                 </span>
                 <Link
-                  href={menuHref({ q, category })}
+                  href={menuHref({ q, category, sort })}
                   className={cn(
                     buttonVariants({
                       variant: location ? "outline" : "default",
@@ -221,7 +233,7 @@ export default async function MenuPage({
                 {locations.map((area) => (
                   <Link
                     key={area}
-                    href={menuHref({ q, category, location: area })}
+                    href={menuHref({ q, category, location: area, sort })}
                     className={cn(
                       buttonVariants({
                         variant: location === area ? "default" : "outline",
@@ -235,6 +247,34 @@ export default async function MenuPage({
                 ))}
               </div>
             ) : null}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <ArrowUpDown className="size-3.5" aria-hidden="true" />
+                Sort
+              </span>
+              {(
+                [
+                  { label: "Name (A–Z)", value: "name" as const },
+                  { label: "Price: Low to High", value: "price_asc" as const },
+                  { label: "Price: High to Low", value: "price_desc" as const },
+                ] as const
+              ).map((option) => (
+                <Link
+                  key={option.value}
+                  href={menuHref({ q, category, location, sort: option.value })}
+                  className={cn(
+                    buttonVariants({
+                      variant: sort === option.value ? "default" : "outline",
+                      size: "sm",
+                    }),
+                    "rounded-full transition-all"
+                  )}
+                >
+                  {option.label}
+                </Link>
+              ))}
+            </div>
 
             {pizzas.length > 0 ? (
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -270,7 +310,7 @@ export default async function MenuPage({
               >
                 {page > 1 ? (
                   <ButtonLink
-                    href={menuHref({ q, category, location, page: page - 1 })}
+                    href={menuHref({ q, category, location, sort, page: page - 1 })}
                     variant="outline"
                     size="sm"
                     className="rounded-full px-4"
@@ -295,7 +335,7 @@ export default async function MenuPage({
 
                 {page < meta.pages ? (
                   <ButtonLink
-                    href={menuHref({ q, category, location, page: page + 1 })}
+                    href={menuHref({ q, category, location, sort, page: page + 1 })}
                     variant="outline"
                     size="sm"
                     className="rounded-full px-4"
