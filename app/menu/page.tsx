@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Search, SlidersHorizontal } from "lucide-react"
+import { MapPin, Search, SlidersHorizontal } from "lucide-react"
 
 import { Reveal } from "@/components/motion/reveal"
 import { PizzaCard } from "@/components/pizza/pizza-card"
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import {
   ApiError,
   getCategories,
+  getPizzaLocations,
   getPizzas,
   type ApiCategory,
   type ApiPizza,
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
 type MenuSearchParams = {
   q?: string | string[]
   category?: string | string[]
+  location?: string | string[]
   page?: string | string[]
 }
 
@@ -36,15 +38,18 @@ function first(value: string | string[] | undefined) {
 function menuHref({
   q,
   category,
+  location,
   page,
 }: {
   q?: string
   category?: string
+  location?: string
   page?: number
 }) {
   const params = new URLSearchParams()
   if (q) params.set("q", q)
   if (category) params.set("category", category)
+  if (location) params.set("location", location)
   if (page && page > 1) params.set("page", String(page))
 
   const query = params.toString()
@@ -59,26 +64,31 @@ export default async function MenuPage({
   const params = await searchParams
   const q = first(params.q)?.trim() ?? ""
   const category = first(params.category) ?? ""
+  const location = first(params.location) ?? ""
   const parsedPage = Number(first(params.page))
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1
 
   let categories: ApiCategory[] = []
+  let locations: string[] = []
   let pizzas: ApiPizza[] = []
   let meta: PaginationMeta | null = null
   let error: string | null = null
 
   try {
-    const [categoriesResult, pizzasResult] = await Promise.all([
+    const [categoriesResult, locationsResult, pizzasResult] = await Promise.all([
       getCategories(),
+      getPizzaLocations(),
       getPizzas({
         search: q || undefined,
         category: category || undefined,
+        location: location || undefined,
         page,
         limit: 9,
       }),
     ])
 
     categories = categoriesResult
+    locations = locationsResult
     pizzas = pizzasResult.data
     meta = pizzasResult.meta
   } catch (caught) {
@@ -104,7 +114,7 @@ export default async function MenuPage({
             <p className="mt-2 max-w-xl text-muted-foreground">
               {error
                 ? "The kitchen is not answering right now."
-                : `${meta?.total ?? 0} pizza${meta?.total === 1 ? "" : "s"}${activeCategory ? ` in ${activeCategory.name}` : ""}${q ? ` matching “${q}”` : ""}.`}
+                : `${meta?.total ?? 0} pizza${meta?.total === 1 ? "" : "s"}${activeCategory ? ` in ${activeCategory.name}` : ""}${location ? ` in ${location}` : ""}${q ? ` matching “${q}”` : ""}.`}
             </p>
           </div>
 
@@ -115,6 +125,9 @@ export default async function MenuPage({
           >
             {category ? (
               <input type="hidden" name="category" value={category} />
+            ) : null}
+            {location ? (
+              <input type="hidden" name="location" value={location} />
             ) : null}
             <Input
               type="search"
@@ -159,7 +172,7 @@ export default async function MenuPage({
                 aria-hidden="true"
               />
               <Link
-                href={menuHref({ q })}
+                href={menuHref({ q, location })}
                 className={cn(
                   buttonVariants({
                     variant: category ? "outline" : "default",
@@ -168,12 +181,12 @@ export default async function MenuPage({
                   "rounded-full transition-all"
                 )}
               >
-                All
+                All categories
               </Link>
               {categories.map((item) => (
                 <Link
                   key={item.id}
-                  href={menuHref({ q, category: item.slug })}
+                  href={menuHref({ q, category: item.slug, location })}
                   className={cn(
                     buttonVariants({
                       variant: category === item.slug ? "default" : "outline",
@@ -187,6 +200,42 @@ export default async function MenuPage({
               ))}
             </div>
 
+            {locations.length > 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                  <MapPin className="size-3.5" aria-hidden="true" />
+                  Location
+                </span>
+                <Link
+                  href={menuHref({ q, category })}
+                  className={cn(
+                    buttonVariants({
+                      variant: location ? "outline" : "default",
+                      size: "sm",
+                    }),
+                    "rounded-full transition-all"
+                  )}
+                >
+                  All areas
+                </Link>
+                {locations.map((area) => (
+                  <Link
+                    key={area}
+                    href={menuHref({ q, category, location: area })}
+                    className={cn(
+                      buttonVariants({
+                        variant: location === area ? "default" : "outline",
+                        size: "sm",
+                      }),
+                      "rounded-full transition-all"
+                    )}
+                  >
+                    {area}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+
             {pizzas.length > 0 ? (
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {pizzas.map((pizza, index) => (
@@ -199,7 +248,7 @@ export default async function MenuPage({
               <div className="mt-10 rounded-2xl border border-dashed bg-card/60 p-12 text-center">
                 <p className="font-medium">No pizzas found</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Try a different search term or category.
+                  Try a different search term, category or location.
                 </p>
                 <div className="mt-5 flex justify-center">
                   <ButtonLink
@@ -221,7 +270,7 @@ export default async function MenuPage({
               >
                 {page > 1 ? (
                   <ButtonLink
-                    href={menuHref({ q, category, page: page - 1 })}
+                    href={menuHref({ q, category, location, page: page - 1 })}
                     variant="outline"
                     size="sm"
                     className="rounded-full px-4"
@@ -246,7 +295,7 @@ export default async function MenuPage({
 
                 {page < meta.pages ? (
                   <ButtonLink
-                    href={menuHref({ q, category, page: page + 1 })}
+                    href={menuHref({ q, category, location, page: page + 1 })}
                     variant="outline"
                     size="sm"
                     className="rounded-full px-4"

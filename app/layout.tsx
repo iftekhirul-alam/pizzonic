@@ -46,7 +46,7 @@ export default function RootLayout({
         "font-sans"
       )}
     >
-      <body>
+      <body suppressHydrationWarning>
         <ThemeProvider>
           <div className="flex min-h-svh flex-col">
             <Navbar />

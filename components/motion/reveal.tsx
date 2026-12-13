@@ -1,61 +1,82 @@
 "use client"
 
 import * as React from "react"
+import { motion, useReducedMotion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 
 /**
- * Scroll-triggered entrance wrapper. Elements fade and slide into view once
- * when scrolled into the viewport while respecting `prefers-reduced-motion`.
+ * Scroll-triggered entrance wrapper built on Motion. Elements fade and slide
+ * into view once, and the animation is skipped entirely when the visitor asks
+ * for reduced motion.
  */
 export function Reveal({
   children,
   className,
   delay = 0,
+  y = 20,
 }: {
   children: React.ReactNode
   className?: string
   delay?: number
+  y?: number
 }) {
-  const ref = React.useRef<HTMLDivElement | null>(null)
-  const [visible, setVisible] = React.useState(false)
+  const reduceMotion = useReducedMotion()
 
-  React.useEffect(() => {
-    const node = ref.current
-    if (!node) return
-
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setVisible(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -32px 0px" }
-    )
-
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+  if (reduceMotion) {
+    return <div className={className}>{children}</div>
+  }
 
   return (
-    <div
-      ref={ref}
-      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
-      className={cn(
-        "transition-all duration-700 ease-out motion-reduce:transform-none motion-reduce:opacity-100 motion-reduce:transition-none",
-        visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0",
-        className
-      )}
+    <motion.div
+      className={cn(className)}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12, margin: "0px 0px -32px 0px" }}
+      transition={{
+        duration: 0.6,
+        delay: delay / 1000,
+        ease: [0.22, 1, 0.36, 1],
+      }}
     >
       {children}
-    </div>
+    </motion.div>
+  )
+}
+
+/**
+ * Mount animation for above-the-fold content. Unlike `Reveal` it does not wait
+ * for scrolling, so the hero is readable immediately.
+ */
+export function FadeIn({
+  children,
+  className,
+  delay = 0,
+  y = 16,
+}: {
+  children: React.ReactNode
+  className?: string
+  delay?: number
+  y?: number
+}) {
+  const reduceMotion = useReducedMotion()
+
+  if (reduceMotion) {
+    return <div className={className}>{children}</div>
+  }
+
+  return (
+    <motion.div
+      className={cn(className)}
+      initial={{ opacity: 0, y }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.65,
+        delay: delay / 1000,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+    >
+      {children}
+    </motion.div>
   )
 }

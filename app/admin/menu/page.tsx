@@ -5,10 +5,10 @@ import { VendorMenuManager } from "@/components/vendor/vendor-menu-manager"
 import { ButtonLink } from "@/components/ui/button-link"
 import {
   getCategories,
-  getPizzas,
   type ApiCategory,
   type ApiPizza,
 } from "@/lib/api"
+import { getAllPizzas } from "@/lib/server-api"
 import { requireRole } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Menu Manager" }
@@ -27,10 +27,10 @@ export default async function AdminMenuPage() {
 
   try {
     const [loadedPizzas, loadedCategories] = await Promise.all([
-      getPizzas({ limit: 100 }),
+      getAllPizzas(),
       getCategories(),
     ])
-    pizzas = loadedPizzas.data
+    pizzas = loadedPizzas
     categories = loadedCategories
   } catch {
     loadError = true
@@ -38,12 +38,13 @@ export default async function AdminMenuPage() {
 
   const unavailable = pizzas.filter((pizza) => !pizza.isAvailable).length
   const vendorItems = pizzas.filter((pizza) => pizza.vendorId).length
+  const pending = pizzas.filter((pizza) => pizza.status === "pending").length
 
   return (
     <DashboardShell
       role="Admin"
-      title="Published menu"
-      description="Review and correct what is live on the public menu."
+      title="Menu review"
+      description="Approve vendor submissions and keep the public menu accurate."
       actions={
         <ButtonLink href="/menu" variant="outline">
           View public menu
@@ -59,9 +60,14 @@ export default async function AdminMenuPage() {
         </p>
       ) : (
         <>
-          <div className="mb-5 grid gap-4 sm:grid-cols-3">
+          <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Menu items" value={String(pizzas.length)} />
             <Stat label="From vendors" value={String(vendorItems)} />
+            <Stat
+              label="Pending review"
+              value={String(pending)}
+              highlight={pending > 0}
+            />
             <Stat
               label="Unavailable"
               value={String(unavailable)}
@@ -70,9 +76,9 @@ export default async function AdminMenuPage() {
           </div>
 
           <p className="mb-4 text-sm text-muted-foreground">
-            Toggle <span className="font-medium text-foreground">Available</span>{" "}
-            off to hide an item without deleting it. Vendor-owned items stay
-            theirs; this editor is an override for moderation.
+            Approve or reject vendor submissions, then toggle{" "}
+            <span className="font-medium text-foreground">Available</span> off to
+            hide a live item without deleting it.
           </p>
 
           <VendorMenuManager

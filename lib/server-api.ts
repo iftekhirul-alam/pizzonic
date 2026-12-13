@@ -83,6 +83,15 @@ export async function getVendorPizzas(): Promise<ApiPizza[]> {
   return data
 }
 
+/** Admin moderation view: every item, including pending and rejected ones. */
+export async function getAllPizzas(): Promise<ApiPizza[]> {
+  const { data } = await serverApiGet<{ data: ApiPizza[] }>(
+    "/api/pizzas?status=all&limit=100"
+  )
+
+  return data
+}
+
 /** Orders visible to the signed-in user (customer, vendor, or admin). */
 export async function getOrders(status?: OrderStatus): Promise<ApiOrder[]> {
   const suffix = status ? `?status=${status}` : ""

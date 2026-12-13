@@ -1,7 +1,20 @@
 import type { ReactNode } from "react"
 import { Sparkles } from "lucide-react"
 
-/** Shared frame for every dashboard so headings and spacing stay uniform. */
+import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar"
+
+type DashboardRole = "customer" | "vendor" | "admin"
+
+function roleKey(role: string): DashboardRole {
+  const key = role.toLowerCase()
+  return key === "vendor" || key === "admin" ? key : "customer"
+}
+
+/**
+ * Shared dashboard frame: a compact page header, a role-aware sidebar and the
+ * main content area. Every `/dashboard`, `/vendor` and `/admin` page uses it so
+ * navigation stays consistent across roles.
+ */
 export function DashboardShell({
   role,
   title,
@@ -18,12 +31,12 @@ export function DashboardShell({
   return (
     <div className="animate-fade-in">
       <div className="border-b bg-oven-mesh">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-10 md:flex-row md:items-end md:justify-between md:py-12">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-8 md:flex-row md:items-end md:justify-between md:py-10">
           <div>
             <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-brand uppercase">
               {role} dashboard
             </span>
-            <h1 className="mt-2.5 text-3xl font-bold tracking-tight md:text-4xl">
+            <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
               {title}
             </h1>
             <p className="mt-2 max-w-2xl leading-relaxed text-muted-foreground">
@@ -36,8 +49,13 @@ export function DashboardShell({
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-10">
-        {children}
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-10">
+        <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
+          <aside className="lg:w-56 lg:shrink-0">
+            <DashboardSidebar role={roleKey(role)} />
+          </aside>
+          <div className="min-w-0 flex-1">{children}</div>
+        </div>
       </div>
     </div>
   )

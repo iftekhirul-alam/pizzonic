@@ -1,16 +1,20 @@
 import type { Metadata } from "next"
-import Image from "next/image"
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import {
   ArrowLeft,
+  Clock3,
   Flame,
   Leaf,
-  Pizza as PizzaIcon,
+  MapPin,
+  ShieldCheck,
   Sparkles,
+  Store,
+  XCircle,
 } from "lucide-react"
 
 import { OrderForm } from "@/components/orders/order-form"
+import { PizzaGallery } from "@/components/pizza/pizza-gallery"
 import { ButtonLink } from "@/components/ui/button-link"
 import {
   ApiError,
@@ -28,6 +32,14 @@ export default async function PizzaDetailPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
+  const signInHref = `/sign-in?next=${encodeURIComponent(`/menu/${slug}`)}`
+
+  // The brief gates View Details behind sign-in, even though browsing the menu
+  // itself is public.
+  const user = await getServerSession()
+  if (!user) {
+    redirect(signInHref)
+  }
 
   let pizza: ApiPizza
   try {
@@ -41,7 +53,7 @@ export default async function PizzaDetailPage({
       <div className="mx-auto w-full max-w-3xl px-4 py-16">
         <h1 className="text-2xl font-semibold">The kitchen is offline</h1>
         <p className="mt-2 text-muted-foreground">
-          Could not load this pizza. Is pizzonic-server running on port 8000?
+          Could not load this menu item. Is pizzonic-server running on port 8000?
         </p>
         <div className="mt-6">
           <ButtonLink href="/menu" variant="outline">
@@ -52,8 +64,19 @@ export default async function PizzaDetailPage({
     )
   }
 
-  const user = await getServerSession()
-  const signInHref = `/sign-in?next=${encodeURIComponent(`/menu/${pizza.slug}`)}`
+  const gallery =
+    pizza.images.length > 0
+      ? pizza.images
+      : pizza.imageUrl
+        ? [pizza.imageUrl]
+        : []
+
+  const isOwnItem = user.role === "vendor" && pizza.vendorId === user.id
+  const canOrder =
+    user.role !== "admin" &&
+    !isOwnItem &&
+    pizza.status === "approved" &&
+    pizza.isAvailable
 
   return (
     <div className="animate-fade-in">
@@ -67,34 +90,8 @@ export default async function PizzaDetailPage({
         </Link>
 
         <div className="mt-8 grid items-start gap-10 md:grid-cols-2">
-          <div className="animate-fade-up relative aspect-[4/3] overflow-hidden rounded-3xl border bg-muted shadow-lg md:sticky md:top-24">
-            {pizza.imageUrl ? (
-              <Image
-                src={pizza.imageUrl}
-                alt={`${pizza.name} pizza`}
-                fill
-                sizes="(min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-                priority
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-muted-foreground">
-                <PizzaIcon className="size-16" aria-hidden="true" />
-              </div>
-            )}
-
-            {pizza.isPremium ? (
-              <span className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full bg-highlight px-3 py-1 text-xs font-semibold text-highlight-foreground shadow-sm">
-                <Sparkles className="size-3" aria-hidden="true" />
-                Premium
-              </span>
-            ) : null}
-
-            {!pizza.isAvailable ? (
-              <span className="absolute top-4 left-4 rounded-full bg-foreground/90 px-3 py-1 text-xs font-medium text-background">
-                Sold out
-              </span>
-            ) : null}
+          <div className="animate-fade-up md:sticky md:top-24">
+            <PizzaGallery images={gallery} name={pizza.name} />
           </div>
 
           <div className="animate-fade-up animate-delay-1">
@@ -116,6 +113,12 @@ export default async function PizzaDetailPage({
                   Spicy
                 </span>
               ) : null}
+              {pizza.isPremium ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-highlight px-2.5 py-0.5 text-xs font-semibold text-highlight-foreground">
+                  <Sparkles className="size-3" aria-hidden="true" />
+                  Premium
+                </span>
+              ) : null}
             </div>
 
             <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4">
@@ -127,11 +130,20 @@ export default async function PizzaDetailPage({
               </span>
             </div>
 
-            <p className="mt-1 text-sm text-muted-foreground">
-              {pizza.vendor
-                ? `from ${pizza.vendor.restaurantName}`
-                : "from the Pizzonic kitchen"}
-            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              {pizza.location ? (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="size-3.5" aria-hidden="true" />
+                  {pizza.location}
+                </span>
+              ) : null}
+              <span className="inline-flex items-center gap-1">
+                <Store className="size-3.5" aria-hidden="true" />
+                {pizza.vendor
+                  ? pizza.vendor.restaurantName
+                  : "Pizzonic kitchen"}
+              </span>
+            </div>
 
             <p className="mt-4 leading-relaxed text-muted-foreground">
               {pizza.description || "A simple, honest wood-fired pizza."}
@@ -153,38 +165,34 @@ export default async function PizzaDetailPage({
               </div>
             ) : null}
 
-            {pizza.isAvailable ? (
-              <div className="mt-8 rounded-2xl border bg-card p-6 shadow-sm">
-                <h2 className="text-lg font-semibold">Order this pizza</h2>
-                {user ? (
-                  <div className="mt-4">
-                    <OrderForm pizza={pizza} />
-                  </div>
-                ) : (
-                  <>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Sign in to choose a delivery date and place your order.
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <ButtonLink href={signInHref} className="rounded-full px-5">
-                        Sign in to order
-                      </ButtonLink>
-                      <ButtonLink
-                        href="/sign-up"
-                        variant="outline"
-                        className="rounded-full px-5"
-                      >
-                        Create an account
-                      </ButtonLink>
-                    </div>
-                  </>
-                )}
+            {pizza.status !== "approved" ? (
+              <div className="mt-8 rounded-2xl border border-dashed bg-card/60 p-6">
+                <p className="flex items-center gap-2 font-medium">
+                  {pizza.status === "pending" ? (
+                    <>
+                      <Clock3 className="size-4" aria-hidden="true" />
+                      Awaiting admin review
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="size-4 text-destructive" aria-hidden="true" />
+                      Not approved
+                    </>
+                  )}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  This item is not on the public menu, so customers cannot order
+                  it yet.
+                  {pizza.rejectionReason
+                    ? ` Admin note: ${pizza.rejectionReason}`
+                    : ""}
+                </p>
               </div>
-            ) : (
+            ) : !pizza.isAvailable ? (
               <div className="mt-8 rounded-2xl border border-dashed bg-card/60 p-6">
                 <p className="font-medium">Currently unavailable</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  This pizza is off the menu right now. Browse the rest of the
+                  This item is off the menu right now. Browse the rest of the
                   menu while you wait.
                 </p>
                 <div className="mt-4">
@@ -195,6 +203,36 @@ export default async function PizzaDetailPage({
                     className="rounded-full px-4"
                   >
                     See other pizzas
+                  </ButtonLink>
+                </div>
+              </div>
+            ) : canOrder ? (
+              <div className="mt-8 rounded-2xl border bg-card p-6 shadow-sm">
+                <h2 className="text-lg font-semibold">Order this pizza</h2>
+                <div className="mt-4">
+                  <OrderForm pizza={pizza} />
+                </div>
+              </div>
+            ) : user.role === "admin" ? (
+              <div className="mt-8 rounded-2xl border bg-card p-6 shadow-sm">
+                <p className="flex items-center gap-2 font-medium">
+                  <ShieldCheck className="size-4" aria-hidden="true" />
+                  Admins cannot place customer orders
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Switch to a customer account to check out.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-8 rounded-2xl border bg-card p-6 shadow-sm">
+                <p className="font-medium">This is your own menu item</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  You cannot order from your own restaurant. Browse other
+                  kitchens to place an order.
+                </p>
+                <div className="mt-4">
+                  <ButtonLink href="/menu" variant="outline" size="sm">
+                    Browse the menu
                   </ButtonLink>
                 </div>
               </div>

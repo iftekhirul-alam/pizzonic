@@ -21,12 +21,16 @@ export type ApiCategory = {
   updatedAt: string
 }
 
+export type PizzaStatus = "pending" | "approved" | "rejected"
+
 export type ApiPizza = {
   id: string
   name: string
   slug: string
   description: string
   imageUrl: string
+  images: string[]
+  location: string
   price: number
   categoryId: string
   category?: Pick<ApiCategory, "id" | "name" | "slug">
@@ -34,6 +38,11 @@ export type ApiPizza = {
   isAvailable: boolean
   isVegetarian: boolean
   isSpicy: boolean
+  /** Moderation state. Only `approved` items are visible to customers. */
+  status: PizzaStatus
+  rejectionReason: string
+  reviewedBy: string | null
+  reviewedAt: string | null
   /** `null` for the house menu (seeded / admin-created items). */
   vendorId: string | null
   /** Derived on read from the owner's subscription plan. */
@@ -225,8 +234,10 @@ export async function getCategories(): Promise<ApiCategory[]> {
 export type PizzaQuery = {
   search?: string
   category?: string
+  location?: string
   available?: boolean
   featured?: boolean
+  status?: "all" | PizzaStatus
   page?: number
   limit?: number
 }
@@ -238,17 +249,25 @@ export async function getPizzas(
 
   if (query.search) params.set("search", query.search)
   if (query.category) params.set("category", query.category)
+  if (query.location) params.set("location", query.location)
   if (query.available !== undefined) {
     params.set("available", String(query.available))
   }
   if (query.featured !== undefined) {
     params.set("featured", String(query.featured))
   }
+  if (query.status) params.set("status", query.status)
   if (query.page) params.set("page", String(query.page))
   if (query.limit) params.set("limit", String(query.limit))
 
   const suffix = params.size > 0 ? `?${params.toString()}` : ""
   return request<ListEnvelope<ApiPizza>>(`/api/pizzas${suffix}`)
+}
+
+/** Distinct delivery areas that currently have something on the menu. */
+export async function getPizzaLocations(): Promise<string[]> {
+  const { data } = await request<Envelope<string[]>>("/api/pizzas/locations")
+  return data
 }
 
 /** One pizza by id or slug. */

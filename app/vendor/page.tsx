@@ -43,6 +43,15 @@ export default async function VendorDashboardPage() {
   }
 
   const pendingOrders = orders.filter((order) => order.status === "pending").length
+  const acceptedOrders = orders.filter(
+    (order) => order.status === "accepted"
+  ).length
+  const activeItems = pizzas.filter(
+    (pizza) => pizza.status === "approved" && pizza.isAvailable
+  ).length
+  const countedItems = pizzas.filter(
+    (pizza) => pizza.status !== "rejected"
+  ).length
 
   return (
     <DashboardShell
@@ -68,17 +77,19 @@ export default async function VendorDashboardPage() {
         </p>
       ) : (
         <div className="space-y-8">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Restaurant" value={profile.restaurantName} />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <Stat label="Menu items" value={String(pizzas.length)} />
             <Stat
-              label="Menu items"
-              value={`${pizzas.length}${profile.plan === "premium" ? "" : " / 5"}`}
+              label="Active items"
+              value={String(activeItems)}
+              highlight={activeItems > 0}
             />
             <Stat
               label="Pending orders"
               value={String(pendingOrders)}
               highlight={pendingOrders > 0}
             />
+            <Stat label="Accepted orders" value={String(acceptedOrders)} />
             <Stat
               label="Plan"
               value={profile.plan === "premium" ? "Premium" : "Free"}
@@ -87,7 +98,7 @@ export default async function VendorDashboardPage() {
           </div>
 
           <div id="subscription" className="scroll-mt-24">
-            <SubscriptionPanel profile={profile} menuCount={pizzas.length} />
+            <SubscriptionPanel profile={profile} menuCount={countedItems} />
           </div>
 
           <section className="rounded-xl border bg-card p-6 shadow-sm">

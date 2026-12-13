@@ -1,6 +1,13 @@
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, Flame, Leaf, Pizza as PizzaIcon, Sparkles } from "lucide-react"
+import {
+  ArrowRight,
+  Flame,
+  Leaf,
+  MapPin,
+  Pizza as PizzaIcon,
+  Sparkles,
+} from "lucide-react"
 
 import { formatPrice, type ApiPizza } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -72,6 +79,13 @@ export function PizzaCard({ pizza }: { pizza: ApiPizza }) {
           <h3 className="mt-1.5 truncate text-lg font-semibold tracking-tight transition-colors group-hover:text-primary">
             {pizza.name}
           </h3>
+
+          {pizza.location ? (
+            <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <MapPin className="size-3" aria-hidden="true" />
+              {pizza.location}
+            </p>
+          ) : null}
         </div>
 
         <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-relaxed text-muted-foreground">
@@ -105,7 +119,7 @@ export function PizzaCard({ pizza }: { pizza: ApiPizza }) {
           </div>
 
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary opacity-80 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100">
-            Order
+            View details
             <ArrowRight className="size-3.5" aria-hidden="true" />
           </span>
         </div>

@@ -1,14 +1,20 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
 import {
+  CheckCircle2,
+  Clock3,
   Loader2,
+  MapPin,
   Pencil,
   Plus,
   Sparkles,
   Trash2,
+  Upload,
   X,
+  XCircle,
 } from "lucide-react"
 
 import { API_URL } from "@/lib/api-url"
@@ -18,6 +24,7 @@ import {
   type ApiCategory,
   type ApiErrorPayload,
   type ApiPizza,
+  type PizzaStatus,
   type VendorPlan,
 } from "@/lib/api"
 import { FREE_MENU_LIMIT } from "@/lib/plans"
@@ -26,9 +33,37 @@ import { ButtonLink } from "@/components/ui/button-link"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
+const statusStyles: Record<
+  PizzaStatus,
+  { label: string; icon: typeof Clock3; className: string }
+> = {
+  pending: {
+    label: "Pending review",
+    icon: Clock3,
+    className: "border-highlight/40 bg-highlight/10 text-foreground",
+  },
+  approved: {
+    label: "Approved",
+    icon: CheckCircle2,
+    className: "border-success/30 bg-success/10 text-success",
+  },
+  rejected: {
+    label: "Rejected",
+    icon: XCircle,
+    className: "border-destructive/30 bg-destructive/10 text-destructive",
+  },
+}
+
 /**
- * Vendor menu CRUD. Ownership and the plan limit are enforced by the API;
- * this screen disables "New pizza" early so the limit is visible, not a surprise.
+ * Vendor menu CRUD + admin moderation.
+ *
+ * - Vendors submit items for review (status "pending") and can only edit their
+ *   own. Uploads go through the server's ImgBB proxy so the API key stays off
+ *   the client.
+ * - Admins see every item, can fix a listing, and approve or reject it.
+ *
+ * Ownership and plan limits are enforced by the API; disabling buttons early
+ * makes the rules visible instead of surprising.
  */
 export function VendorMenuManager({
   pizzas,
@@ -51,7 +86,8 @@ export function VendorMenuManager({
   const [busy, setBusy] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
 
-  const atLimit = menuLimit !== null && pizzas.length >= menuLimit
+  const usedItems = pizzas.filter((pizza) => pizza.status !== "rejected").length
+  const atLimit = menuLimit !== null && usedItems >= menuLimit
 
   function openCreate() {
     setEditing(null)
@@ -70,28 +106,86 @@ export function VendorMenuManager({
     setEditing(null)
   }
 
+  async function uploadFiles(files: File[]) {
+    const urls: string[] = []
+
+    for (const file of files) {
+      const data = new FormData()
+      data.set("file", file)
+
+      const response = await fetch(`${API_URL}/api/uploads`, {
+        method: "POST",
+        credentials: "include",
+        body: data,
+      })
+
+      const payload = (await response.json().catch(() => null)) as
+        | { data?: { url?: string }; error?: { message?: string } }
+        | null
+
+      if (!response.ok || !payload?.data?.url) {
+        throw new Error(
+          payload?.error?.message ??
+            "Could not upload the image. Add IMGBB_API_KEY to the server environment."
+        )
+      }
+
+      urls.push(payload.data.url)
+    }
+
+    return urls
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
     setBusy("save")
 
     const form = new FormData(event.currentTarget)
-    const body = {
-      name: String(form.get("name") ?? ""),
-      price: Number(form.get("price") ?? 0),
-      categoryId: String(form.get("categoryId") ?? ""),
-      description: String(form.get("description") ?? ""),
-      imageUrl: String(form.get("imageUrl") ?? ""),
-      ingredients: String(form.get("ingredients") ?? "")
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean),
-      isAvailable: form.get("isAvailable") === "on",
-      isVegetarian: form.get("isVegetarian") === "on",
-      isSpicy: form.get("isSpicy") === "on",
-    }
+    const fileInput = form.get("images")
 
     try {
+      const files =
+        fileInput instanceof File && fileInput.size > 0
+          ? [fileInput]
+          : []
+
+      // A multi-file picker hands us more than one entry; FormData only keeps
+      // the first, so read the element directly.
+      const element = event.currentTarget.elements.namedItem(
+        "images"
+      ) as HTMLInputElement | null
+      const picked = element?.files ? Array.from(element.files) : []
+
+      const uploaded =
+        files.length > 0 || picked.length > 0
+          ? await uploadFiles(picked.length > 0 ? picked : files)
+          : []
+
+      const images =
+        uploaded.length > 0 ? uploaded : (editing?.images ?? [])
+
+      if (!isAdmin && images.length === 0) {
+        setError("Upload at least one image for this menu item.")
+        return
+      }
+
+      const body = {
+        name: String(form.get("name") ?? ""),
+        price: Number(form.get("price") ?? 0),
+        categoryId: String(form.get("categoryId") ?? ""),
+        description: String(form.get("description") ?? ""),
+        location: String(form.get("location") ?? ""),
+        images,
+        ingredients: String(form.get("ingredients") ?? "")
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean),
+        isAvailable: form.get("isAvailable") === "on",
+        isVegetarian: form.get("isVegetarian") === "on",
+        isSpicy: form.get("isSpicy") === "on",
+      }
+
       const response = await fetch(
         editing ? `${API_URL}/api/pizzas/${editing.id}` : `${API_URL}/api/pizzas`,
         {
@@ -105,11 +199,53 @@ export function VendorMenuManager({
       const payload = (await response.json().catch(() => null)) as ApiErrorPayload
 
       if (!response.ok) {
-        setError(extractApiError(payload, "Could not save this pizza.").message)
+        setError(extractApiError(payload, "Could not save this menu item.").message)
         return
       }
 
       closeForm()
+      router.refresh()
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not reach the server. Is pizzonic-server running on port 8000?"
+      )
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function review(pizza: ApiPizza, status: "approved" | "rejected") {
+    let rejectionReason = ""
+
+    if (status === "rejected") {
+      rejectionReason =
+        window.prompt(
+          `Why is "${pizza.name}" being rejected? (optional, shown to the vendor)`
+        ) ?? ""
+    }
+
+    setError(null)
+    setBusy(`review:${pizza.id}`)
+
+    try {
+      const response = await fetch(`${API_URL}/api/pizzas/${pizza.id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, rejectionReason }),
+      })
+
+      const payload = (await response.json().catch(() => null)) as ApiErrorPayload
+
+      if (!response.ok) {
+        setError(
+          extractApiError(payload, "Could not update this menu item.").message
+        )
+        return
+      }
+
       router.refresh()
     } catch {
       setError(
@@ -145,7 +281,7 @@ export function VendorMenuManager({
         | null
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Could not delete this pizza.")
+        setError(payload?.error?.message ?? "Could not delete this menu item.")
         return
       }
 
@@ -164,10 +300,10 @@ export function VendorMenuManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           {isAdmin
-            ? `${pizzas.length} item${pizzas.length === 1 ? "" : "s"} live across the platform.`
+            ? `${pizzas.length} item${pizzas.length === 1 ? "" : "s"} across the platform.`
             : menuLimit === null
-              ? `${pizzas.length} item${pizzas.length === 1 ? "" : "s"} · unlimited on Premium.`
-              : `${pizzas.length} of ${menuLimit} items used on the Free plan.`}
+              ? `${usedItems} item${usedItems === 1 ? "" : "s"} · unlimited on Premium.`
+              : `${usedItems} of ${menuLimit} items used on the Free plan.`}
         </p>
 
         <div className="flex items-center gap-2">
@@ -179,7 +315,7 @@ export function VendorMenuManager({
           ) : (
             <Button size="sm" onClick={openCreate} disabled={formOpen}>
               <Plus />
-              New pizza
+              Add menu item
             </Button>
           )}
         </div>
@@ -202,9 +338,16 @@ export function VendorMenuManager({
           noValidate
         >
           <div className="flex items-start justify-between gap-3">
-            <h3 className="font-medium">
-              {editing ? `Edit ${editing.name}` : "New pizza"}
-            </h3>
+            <div>
+              <h3 className="font-medium">
+                {editing ? `Edit ${editing.name}` : "Add a menu item"}
+              </h3>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {isAdmin
+                  ? "Admin edits go live immediately."
+                  : "New items are hidden from customers until an admin approves them."}
+              </p>
+            </div>
             <Button
               type="button"
               size="sm"
@@ -218,7 +361,7 @@ export function VendorMenuManager({
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">Item name</Label>
               <Input
                 id="name"
                 name="name"
@@ -263,15 +406,57 @@ export function VendorMenuManager({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="imageUrl">Image URL (optional)</Label>
+              <Label htmlFor="location">Location (area / city)</Label>
               <Input
-                id="imageUrl"
-                name="imageUrl"
-                type="url"
-                defaultValue={editing?.imageUrl ?? ""}
-                placeholder="https://images.unsplash.com/…"
+                id="location"
+                name="location"
+                required
+                minLength={2}
+                maxLength={120}
+                defaultValue={editing?.location ?? ""}
+                placeholder="Naples District"
               />
             </div>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            <Label htmlFor="images">
+              Item image{editing?.images.length ? " (upload to replace)" : ""}
+            </Label>
+            <label
+              htmlFor="images"
+              className="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-input px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-ring"
+            >
+              <Upload className="size-4 shrink-0" aria-hidden="true" />
+              <span>
+                {editing?.images.length
+                  ? "Choose new images to replace the current ones."
+                  : "Choose a JPG/PNG file. Uploaded to ImgBB."}
+              </span>
+            </label>
+            <input
+              id="images"
+              name="images"
+              type="file"
+              accept="image/*"
+              multiple
+              required={!editing && !isAdmin}
+              className="sr-only"
+            />
+            {editing?.images.length ? (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {editing.images.map((image) => (
+                  <Image
+                    key={image}
+                    src={image}
+                    alt={`${editing.name} preview`}
+                    width={72}
+                    height={72}
+                    className="size-18 rounded-md border object-cover"
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="mt-4 space-y-2">
@@ -303,7 +488,7 @@ export function VendorMenuManager({
               {[
                 {
                   name: "isAvailable",
-                  label: "Available",
+                  label: "Available for ordering",
                   checked: editing?.isAvailable ?? true,
                 },
                 {
@@ -333,7 +518,7 @@ export function VendorMenuManager({
           <div className="mt-5 flex flex-wrap gap-2">
             <Button type="submit" disabled={busy !== null}>
               {busy === "save" ? <Loader2 className="animate-spin" /> : null}
-              {editing ? "Save changes" : "Add to menu"}
+              {editing ? "Save changes" : "Submit for review"}
             </Button>
             <Button
               type="button"
@@ -355,74 +540,138 @@ export function VendorMenuManager({
           <p className="mt-1 text-sm text-muted-foreground">
             {isAdmin
               ? "Add a house pizza, or approve a vendor so their menu goes live."
-              : "Add your first pizza so customers can order from you."}
+              : "Add your first menu item so customers can order from you."}
           </p>
         </div>
       ) : (
         <ul className="space-y-3">
-          {pizzas.map((pizza) => (
-            <li
-              key={pizza.id}
-              className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 shadow-sm"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="truncate font-medium">{pizza.name}</h3>
-                  {pizza.isPremium ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-highlight px-2 py-0.5 text-xs font-semibold text-highlight-foreground">
-                      <Sparkles className="size-3" aria-hidden="true" />
-                      Premium
-                    </span>
-                  ) : null}
-                  {!pizza.isAvailable ? (
-                    <span className="rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-                      Unavailable
-                    </span>
+          {pizzas.map((pizza) => {
+            const status = statusStyles[pizza.status]
+            const StatusIcon = status.icon
+
+            return (
+              <li
+                key={pizza.id}
+                className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 shadow-sm"
+              >
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                  {pizza.imageUrl ? (
+                    <Image
+                      src={pizza.imageUrl}
+                      alt=""
+                      fill
+                      sizes="64px"
+                      className="object-cover"
+                    />
                   ) : null}
                 </div>
-                <p className="mt-0.5 text-sm text-muted-foreground">
-                  {pizza.category?.name ?? "Uncategorised"} ·{" "}
-                  {formatPrice(pizza.price)}
-                  {isAdmin ? (
-                    <>
-                      {" "}
-                      ·{" "}
-                      {pizza.vendor
-                        ? `from ${pizza.vendor.restaurantName}`
-                        : "house menu"}
-                    </>
-                  ) : null}
-                </p>
-              </div>
 
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => openEdit(pizza)}>
-                  <Pencil />
-                  Edit
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={busy !== null}
-                  onClick={() => remove(pizza)}
-                >
-                  {busy === `delete:${pizza.id}` ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <Trash2 />
-                  )}
-                  Delete
-                </Button>
-              </div>
-            </li>
-          ))}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="truncate font-medium">{pizza.name}</h3>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${status.className}`}
+                    >
+                      <StatusIcon className="size-3" aria-hidden="true" />
+                      {status.label}
+                    </span>
+                    {pizza.isPremium ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-highlight px-2 py-0.5 text-xs font-semibold text-highlight-foreground">
+                        <Sparkles className="size-3" aria-hidden="true" />
+                        Premium
+                      </span>
+                    ) : null}
+                    {!pizza.isAvailable ? (
+                      <span className="rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                        Unavailable
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                    <span>{pizza.category?.name ?? "Uncategorised"}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{formatPrice(pizza.price)}</span>
+                    {pizza.location ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="size-3" aria-hidden="true" />
+                          {pizza.location}
+                        </span>
+                      </>
+                    ) : null}
+                    {isAdmin ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {pizza.vendor
+                            ? `from ${pizza.vendor.restaurantName}`
+                            : "house menu"}
+                        </span>
+                      </>
+                    ) : null}
+                  </p>
+                  {pizza.status === "rejected" && pizza.rejectionReason ? (
+                    <p className="mt-1 text-sm text-destructive">
+                      Reason: {pizza.rejectionReason}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {isAdmin && pizza.status !== "approved" ? (
+                    <Button
+                      size="sm"
+                      disabled={busy !== null}
+                      onClick={() => review(pizza, "approved")}
+                    >
+                      {busy === `review:${pizza.id}` ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <CheckCircle2 />
+                      )}
+                      Approve
+                    </Button>
+                  ) : null}
+                  {isAdmin && pizza.status !== "rejected" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy !== null}
+                      onClick={() => review(pizza, "rejected")}
+                    >
+                      <XCircle />
+                      Reject
+                    </Button>
+                  ) : null}
+                  <Button size="sm" variant="outline" onClick={() => openEdit(pizza)}>
+                    <Pencil />
+                    Edit
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={busy !== null}
+                    onClick={() => remove(pizza)}
+                  >
+                    {busy === `delete:${pizza.id}` ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Trash2 />
+                    )}
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
 
-      {!isAdmin && plan === "free" && pizzas.length >= FREE_MENU_LIMIT ? (
+      {!isAdmin && plan === "free" && usedItems >= FREE_MENU_LIMIT ? (
         <p className="rounded-md border border-highlight/40 bg-highlight/10 px-3 py-2 text-sm">
-          Free plan limit reached ({FREE_MENU_LIMIT} items). Premium removes the
-          limit and features your pizzas on the home page.
+          Free plan limit reached ({FREE_MENU_LIMIT} active items). Premium
+          removes the limit and features your menu on the home page.
         </p>
       ) : null}
     </div>

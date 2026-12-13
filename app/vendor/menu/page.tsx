@@ -36,7 +36,7 @@ export default async function VendorMenuPage() {
     <DashboardShell
       role="Vendor"
       title="Menu manager"
-      description="Create pizzas, update prices and take items off the menu."
+      description="Create items for review, keep availability current and track approval status."
       actions={
         <ButtonLink href="/menu" variant="outline">
           View public menu

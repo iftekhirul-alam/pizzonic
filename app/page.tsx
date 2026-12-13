@@ -12,7 +12,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react"
 
-import { Reveal } from "@/components/motion/reveal"
+import { FadeIn, Reveal } from "@/components/motion/reveal"
 import { PizzaCard } from "@/components/pizza/pizza-card"
 import { ButtonLink } from "@/components/ui/button-link"
 import { formatPrice, getPizzas, type ApiPizza } from "@/lib/api"
@@ -103,61 +103,71 @@ export default async function HomePage() {
 
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="flex flex-col items-start">
-            <span className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-highlight/40 bg-card/85 px-3.5 py-1.5 text-xs font-semibold shadow-xs backdrop-blur-xs">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-75" />
-                <span className="relative inline-flex size-2 rounded-full bg-brand" />
+            <FadeIn>
+              <span className="inline-flex items-center gap-2 rounded-full border border-highlight/40 bg-card/85 px-3.5 py-1.5 text-xs font-semibold shadow-xs backdrop-blur-xs">
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-75" />
+                  <span className="relative inline-flex size-2 rounded-full bg-brand" />
+                </span>
+                Fresh out of the 450°C wood-fired oven
               </span>
-              Fresh out of the 450°C wood-fired oven
-            </span>
+            </FadeIn>
 
-            <h1 className="animate-fade-up animate-delay-1 mt-6 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl md:text-6xl">
-              Real artisan pizza,{" "}
-              <span className="bg-gradient-to-r from-brand to-highlight bg-clip-text text-transparent">
-                delivered hot
-              </span>
-            </h1>
+            <FadeIn delay={90} className="mt-6">
+              <h1 className="text-4xl font-extrabold tracking-tight text-balance sm:text-5xl md:text-6xl">
+                Real artisan pizza,{" "}
+                <span className="bg-gradient-to-r from-brand to-highlight bg-clip-text text-transparent">
+                  delivered hot
+                </span>
+              </h1>
+            </FadeIn>
 
-            <p className="animate-fade-up animate-delay-2 mt-5 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-              Hand-stretched 48-hour dough, slow-simmered San Marzano tomatoes
-              and local wood-fired kitchens—ordered in seconds and tracked live
-              to your door.
-            </p>
+            <FadeIn delay={170} className="mt-5">
+              <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+                Hand-stretched 48-hour dough, slow-simmered San Marzano tomatoes
+                and local wood-fired kitchens—ordered in seconds and tracked live
+                to your door.
+              </p>
+            </FadeIn>
 
-            <div className="animate-fade-up animate-delay-3 mt-8 flex flex-wrap gap-3">
-              <ButtonLink
-                href="/menu"
-                size="lg"
-                className="group rounded-full px-6"
-              >
-                Browse the menu
-                <ArrowRight className="transition-transform duration-200 group-hover:translate-x-1" />
-              </ButtonLink>
-              <ButtonLink
-                href="/sign-up"
-                size="lg"
-                variant="outline"
-                className="rounded-full bg-card/80 px-6 backdrop-blur-xs"
-              >
-                Create an account
-              </ButtonLink>
-            </div>
+            <FadeIn delay={250} className="mt-8">
+              <div className="flex flex-wrap gap-3">
+                <ButtonLink
+                  href="/menu"
+                  size="lg"
+                  className="group rounded-full px-6"
+                >
+                  Browse the menu
+                  <ArrowRight className="transition-transform duration-200 group-hover:translate-x-1" />
+                </ButtonLink>
+                <ButtonLink
+                  href="/sign-up"
+                  size="lg"
+                  variant="outline"
+                  className="rounded-full bg-card/80 px-6 backdrop-blur-xs"
+                >
+                  Create an account
+                </ButtonLink>
+              </div>
+            </FadeIn>
 
-            <dl className="animate-fade-up animate-delay-4 mt-10 grid w-full max-w-md grid-cols-3 gap-6 border-t border-border/70 pt-6">
-              {stats.map((stat) => (
-                <div key={stat.label}>
-                  <dt className="text-2xl font-bold tracking-tight text-foreground">
-                    {stat.value}
-                  </dt>
-                  <dd className="mt-0.5 text-xs text-muted-foreground">
-                    {stat.label}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <FadeIn delay={330} className="mt-10 w-full max-w-md">
+              <dl className="grid w-full grid-cols-3 gap-6 border-t border-border/70 pt-6">
+                {stats.map((stat) => (
+                  <div key={stat.label}>
+                    <dt className="text-2xl font-bold tracking-tight text-foreground">
+                      {stat.value}
+                    </dt>
+                    <dd className="mt-0.5 text-xs text-muted-foreground">
+                      {stat.label}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </FadeIn>
           </div>
 
-          <div className="animate-fade-up animate-delay-2 relative mx-auto w-full max-w-md lg:max-w-none">
+          <FadeIn delay={180} className="relative mx-auto w-full max-w-md lg:max-w-none">
             {spotlight ? (
               <Link
                 href={`/menu/${spotlight.slug}`}
@@ -208,7 +218,7 @@ export default async function HomePage() {
                     {spotlight.vendor?.restaurantName ?? "Pizzonic Kitchen"}
                   </span>
                   <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                    Order now
+                    View details
                     <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
@@ -233,7 +243,7 @@ export default async function HomePage() {
                 </div>
               </div>
             )}
-          </div>
+          </FadeIn>
         </div>
       </section>
 
