@@ -1,5 +1,9 @@
 import type { Metadata } from "next"
 
+import {
+  ActivityBarChart,
+  StatusDonutChart,
+} from "@/components/dashboard/dashboard-charts"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { OrderStatusBadge } from "@/components/orders/order-status-badge"
 import { ButtonLink } from "@/components/ui/button-link"
@@ -10,6 +14,10 @@ import {
   type ApiOrder,
   type ApiVendorApplication,
 } from "@/lib/api"
+import {
+  buildCustomerSpendSeries,
+  buildOrderStatusBreakdown,
+} from "@/lib/dashboard-metrics"
 import { formatDate, orderNumber } from "@/lib/format"
 import { getOrders, getOwnVendorApplication } from "@/lib/server-api"
 import { requireRole } from "@/lib/server-session"
@@ -77,6 +85,22 @@ export default async function CustomerDashboardPage() {
         />
         <Stat label="Delivered" value={String(delivered.length)} />
         <Stat label="Total spent" value={formatPrice(spent)} />
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <StatusDonutChart
+          title="Order status mix"
+          description="Breakdown of your active, delivered and closed orders."
+          data={buildOrderStatusBreakdown(orders)}
+          emptyMessage="Place your first pizza order to see status analytics."
+        />
+        <ActivityBarChart
+          title="Recent order spend"
+          description="Totals for your latest completed and active orders."
+          data={buildCustomerSpendSeries(orders)}
+          valueKind="currency"
+          emptyMessage="No active or delivered orders to chart yet."
+        />
       </div>
 
       {active.length > 0 ? (

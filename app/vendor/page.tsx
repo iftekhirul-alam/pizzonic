@@ -1,5 +1,9 @@
 import type { Metadata } from "next"
 
+import {
+  RevenueAreaChart,
+  StatusDonutChart,
+} from "@/components/dashboard/dashboard-charts"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { OrderStatusBadge } from "@/components/orders/order-status-badge"
 import { SubscriptionPanel } from "@/components/vendor/subscription-panel"
@@ -11,6 +15,10 @@ import {
   type ApiPizza,
   type ApiVendorProfile,
 } from "@/lib/api"
+import {
+  buildDailyOrderRevenueSeries,
+  buildMenuStatusBreakdown,
+} from "@/lib/dashboard-metrics"
 import { formatDate, orderNumber } from "@/lib/format"
 import {
   getOrders,
@@ -108,6 +116,21 @@ export default async function VendorDashboardPage({
               label="Plan"
               value={profile.plan === "premium" ? "Premium" : "Free"}
               highlight={profile.plan === "premium"}
+            />
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <RevenueAreaChart
+              title="Order revenue trend"
+              description="Daily sales from active and completed kitchen orders."
+              data={buildDailyOrderRevenueSeries(orders)}
+              emptyMessage="Revenue trend appears once customers place orders."
+            />
+            <StatusDonutChart
+              title="Menu item breakdown"
+              description="Live items vs submissions awaiting review or paused."
+              data={buildMenuStatusBreakdown(pizzas)}
+              emptyMessage="Add your first pizza to track menu status."
             />
           </div>
 

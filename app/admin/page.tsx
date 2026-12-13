@@ -2,6 +2,11 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
+import {
+  ActivityBarChart,
+  RevenueAreaChart,
+  StatusDonutChart,
+} from "@/components/dashboard/dashboard-charts"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { ButtonLink } from "@/components/ui/button-link"
 import {
@@ -10,6 +15,11 @@ import {
   type ApiPizza,
   type ApiTransaction,
 } from "@/lib/api"
+import {
+  buildMenuStatusBreakdown,
+  buildSubscriptionRevenueSeries,
+  buildUserRoleBreakdown,
+} from "@/lib/dashboard-metrics"
 import {
   getAdminTransactions,
   getAdminUsers,
@@ -89,17 +99,46 @@ export default async function AdminDashboardPage() {
           Could not load platform data. Is pizzonic-server running on port 8000?
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Customers" value={String(customers)} />
-          <Stat label="Vendors" value={String(vendors)} />
-          <Stat
-            label="Pending menu items"
-            value={String(pendingMenu)}
-            highlight={pendingMenu > 0}
-          />
-          <Stat
-            label="Subscription revenue"
-            value={formatPrice(subscriptionRevenue)}
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="Customers" value={String(customers)} />
+            <Stat label="Vendors" value={String(vendors)} />
+            <Stat
+              label="Pending menu items"
+              value={String(pendingMenu)}
+              highlight={pendingMenu > 0}
+            />
+            <Stat
+              label="Subscription revenue"
+              value={formatPrice(subscriptionRevenue)}
+            />
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <StatusDonutChart
+              title="Account distribution"
+              description="Registered customers, restaurant vendors and admins."
+              data={buildUserRoleBreakdown(users)}
+              emptyMessage="No registered accounts yet."
+            />
+            <ActivityBarChart
+              title="Menu moderation status"
+              description="Approved live pizzas, pending submissions and rejected items."
+              data={buildMenuStatusBreakdown(pizzas).map((item) => ({
+                label: item.name,
+                value: item.value,
+                color: item.color,
+              }))}
+              emptyMessage="No menu items submitted yet."
+            />
+          </div>
+
+          <RevenueAreaChart
+            title="Vendor subscription revenue"
+            description="Verified Stripe Premium payments collected over time."
+            data={buildSubscriptionRevenueSeries(transactions)}
+            color="var(--chart-3)"
+            emptyMessage="No verified subscription payments recorded yet."
           />
         </div>
       )}
