@@ -34,22 +34,35 @@ type PaymentMethod = "stripe" | "cash"
 export function OrderForm({
   pizza,
   cancelled = false,
+  activeDeliveryDates = [],
 }: {
   pizza: ApiPizza
   cancelled?: boolean
+  activeDeliveryDates?: string[]
 }) {
   const router = useRouter()
   const [quantity, setQuantity] = React.useState(1)
+  const [deliveryDate, setDeliveryDate] = React.useState(() => isoDate(1))
   const [paymentMethod, setPaymentMethod] =
     React.useState<PaymentMethod>("stripe")
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [success, setSuccess] = React.useState<string | null>(null)
 
+  const duplicateForDate = activeDeliveryDates.includes(deliveryDate)
   const total = Math.round(pizza.price * quantity * 100) / 100
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    setSuccess(null)
+
+    if (duplicateForDate) {
+      setError(
+        `You already have an active order for ${pizza.name} on ${deliveryDate}. Cancel it or pick another delivery date.`
+      )
+      return
+    }
 
     const form = new FormData(event.currentTarget)
     const address = String(form.get("address") ?? "").trim()
@@ -60,7 +73,7 @@ export function OrderForm({
 
     const body = {
       items: [{ pizzaId: pizza.id, quantity }],
-      deliveryDate: String(form.get("deliveryDate") ?? ""),
+      deliveryDate,
       address,
       phone: String(form.get("phone") ?? ""),
       notes: String(form.get("notes") ?? ""),
@@ -110,6 +123,7 @@ export function OrderForm({
         return
       }
 
+      setSuccess("Order placed successfully! Redirecting to order details…")
       router.push(`/orders/${payload.data.id}`)
       router.refresh()
     } catch {
@@ -137,6 +151,25 @@ export function OrderForm({
           className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
           {error}
+        </p>
+      ) : null}
+
+      {success ? (
+        <p
+          role="status"
+          className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
+        >
+          {success}
+        </p>
+      ) : null}
+
+      {duplicateForDate && !error ? (
+        <p
+          role="status"
+          className="rounded-md border border-highlight/40 bg-highlight/10 px-3 py-2 text-sm text-foreground"
+        >
+          You already have an active order for {pizza.name} on {deliveryDate}.
+          Choose another delivery date or cancel your existing order first.
         </p>
       ) : null}
 
@@ -169,7 +202,11 @@ export function OrderForm({
             required
             min={isoDate()}
             max={isoDate(30)}
-            defaultValue={isoDate(1)}
+            value={deliveryDate}
+            onChange={(event) => {
+              setDeliveryDate(event.target.value)
+              setError(null)
+            }}
           />
         </div>
       </div>
@@ -267,7 +304,12 @@ export function OrderForm({
         <span className="font-semibold text-brand">{formatPrice(total)}</span>
       </div>
 
-      <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full sm:w-auto"
+        disabled={pending || duplicateForDate}
+      >
         {pending ? (
           <Loader2 className="animate-spin" />
         ) : paymentMethod === "stripe" ? (

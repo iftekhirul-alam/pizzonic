@@ -17,11 +17,13 @@ import { OrderForm } from "@/components/orders/order-form"
 import { PizzaGallery } from "@/components/pizza/pizza-gallery"
 import { ButtonLink } from "@/components/ui/button-link"
 import {
+  ACTIVE_ORDER_STATUSES,
   ApiError,
   formatPrice,
   getPizza,
   type ApiPizza,
 } from "@/lib/api"
+import { getOrders } from "@/lib/server-api"
 import { getServerSession } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Pizza details" }
@@ -85,6 +87,27 @@ export default async function PizzaDetailPage({
     !isOwnItem &&
     pizza.status === "approved" &&
     pizza.isAvailable
+
+  let activeDeliveryDates: string[] = []
+  if (canOrder) {
+    try {
+      const orders = await getOrders()
+      activeDeliveryDates = Array.from(
+        new Set(
+          orders
+            .filter(
+              (order) =>
+                order.userId === user.id &&
+                ACTIVE_ORDER_STATUSES.includes(order.status) &&
+                order.items.some((item) => item.pizzaId === pizza.id)
+            )
+            .map((order) => String(order.deliveryDate).slice(0, 10))
+        )
+      )
+    } catch {
+      // Server-side POST /api/orders still enforces duplicate prevention.
+    }
+  }
 
   return (
     <div className="animate-fade-in">
@@ -218,7 +241,11 @@ export default async function PizzaDetailPage({
               <div className="mt-8 rounded-2xl border bg-card p-6 shadow-sm">
                 <h2 className="text-lg font-semibold">Order this pizza</h2>
                 <div className="mt-4">
-                  <OrderForm pizza={pizza} cancelled={checkoutCancelled} />
+                  <OrderForm
+                    pizza={pizza}
+                    cancelled={checkoutCancelled}
+                    activeDeliveryDates={activeDeliveryDates}
+                  />
                 </div>
               </div>
             ) : user.role === "admin" ? (

@@ -5,23 +5,16 @@ import { OrderStatusBadge } from "@/components/orders/order-status-badge"
 import { ButtonLink } from "@/components/ui/button-link"
 import { VendorApplicationForm } from "@/components/vendor/vendor-application-form"
 import {
+  ACTIVE_ORDER_STATUSES,
   formatPrice,
   type ApiOrder,
   type ApiVendorApplication,
-  type OrderStatus,
 } from "@/lib/api"
 import { formatDate, orderNumber } from "@/lib/format"
 import { getOrders, getOwnVendorApplication } from "@/lib/server-api"
 import { requireRole } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Customer Dashboard" }
-
-const activeStatuses: OrderStatus[] = [
-  "pending",
-  "accepted",
-  "preparing",
-  "out_for_delivery",
-]
 
 export default async function CustomerDashboardPage() {
   const user = await requireRole(["customer"], "/dashboard")
@@ -41,7 +34,9 @@ export default async function CustomerDashboardPage() {
     // The dashboard still works; the order count simply stays empty.
   }
 
-  const active = orders.filter((order) => activeStatuses.includes(order.status))
+  const active = orders.filter((order) =>
+    ACTIVE_ORDER_STATUSES.includes(order.status)
+  )
   const delivered = orders.filter((order) => order.status === "delivered")
   const spent = Math.round(
     orders

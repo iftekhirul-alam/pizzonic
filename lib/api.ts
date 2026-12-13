@@ -78,6 +78,13 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
+export const ACTIVE_ORDER_STATUSES: readonly OrderStatus[] = [
+  "pending",
+  "accepted",
+  "preparing",
+  "out_for_delivery",
+]
+
 export type ApiOrderItem = {
   pizzaId: string
   name: string
