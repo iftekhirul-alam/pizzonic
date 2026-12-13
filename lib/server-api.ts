@@ -5,9 +5,11 @@ import {
   type ApiAdminUser,
   type ApiOrder,
   type ApiPizza,
+  type ApiTransaction,
   type ApiVendorApplication,
   type ApiVendorProfile,
   type OrderStatus,
+  type TransactionStatus,
   type VendorApplicationStatus,
 } from "@/lib/api"
 import { API_URL } from "@/lib/api-url"
@@ -145,4 +147,18 @@ export async function getAdminUsers({
   )
 
   return data
+}
+
+/** Read-only Stripe subscription transaction ledger for admins. */
+export async function getAdminTransactions(
+  status?: TransactionStatus
+): Promise<{
+  data: ApiTransaction[]
+  meta: { total: number; succeededCount: number; revenue: number }
+}> {
+  const suffix = status ? `?status=${status}` : ""
+  return serverApiGet<{
+    data: ApiTransaction[]
+    meta: { total: number; succeededCount: number; revenue: number }
+  }>(`/api/admin/transactions${suffix}`)
 }

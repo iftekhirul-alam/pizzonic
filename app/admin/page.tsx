@@ -6,12 +6,15 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { ButtonLink } from "@/components/ui/button-link"
 import {
   formatPrice,
-  getPizzas,
   type ApiAdminUser,
-  type ApiOrder,
   type ApiPizza,
+  type ApiTransaction,
 } from "@/lib/api"
-import { getAdminUsers, getOrders } from "@/lib/server-api"
+import {
+  getAdminTransactions,
+  getAdminUsers,
+  getAllPizzas,
+} from "@/lib/server-api"
 import { requireRole } from "@/lib/server-session"
 
 export const metadata: Metadata = { title: "Admin Dashboard" }
@@ -21,35 +24,29 @@ export default async function AdminDashboardPage() {
 
   let users: ApiAdminUser[] = []
   let pizzas: ApiPizza[] = []
-  let orders: ApiOrder[] = []
+  let transactions: ApiTransaction[] = []
+  let subscriptionRevenue = 0
   let loadError = false
 
   try {
-    const [loadedUsers, loadedPizzas, loadedOrders] = await Promise.all([
+    const [loadedUsers, loadedPizzas, loadedTransactions] = await Promise.all([
       getAdminUsers(),
-      getPizzas({ limit: 100 }),
-      getOrders(),
+      getAllPizzas(),
+      getAdminTransactions(),
     ])
     users = loadedUsers
-    pizzas = loadedPizzas.data
-    orders = loadedOrders
+    pizzas = loadedPizzas
+    transactions = loadedTransactions.data
+    subscriptionRevenue = loadedTransactions.meta.revenue
   } catch {
     loadError = true
   }
 
   const customers = users.filter((entry) => entry.role === "customer").length
   const vendors = users.filter((entry) => entry.roles.includes("vendor")).length
-  const pendingOrders = orders.filter(
-    (order) => order.status === "pending"
+  const pendingMenu = pizzas.filter(
+    (pizza) => pizza.status === "pending"
   ).length
-  const gross = Math.round(
-    orders
-      .filter(
-        (order) =>
-          order.status !== "rejected" && order.status !== "cancelled"
-      )
-      .reduce((sum, order) => sum + order.total, 0) * 100
-  ) / 100
 
   const sections = [
     {
@@ -68,10 +65,10 @@ export default async function AdminDashboardPage() {
     },
     {
       href: "/admin/transactions",
-      title: "Platform transactions",
+      title: "Subscription transactions",
       description:
-        "Every order across every vendor, with revenue and the current fulfilment state.",
-      meta: `${orders.length} order${orders.length === 1 ? "" : "s"}`,
+        "Read-only ledger of vendor Premium payments recorded from verified Stripe events.",
+      meta: `${transactions.length} transaction${transactions.length === 1 ? "" : "s"}`,
     },
   ]
 
@@ -96,11 +93,14 @@ export default async function AdminDashboardPage() {
           <Stat label="Customers" value={String(customers)} />
           <Stat label="Vendors" value={String(vendors)} />
           <Stat
-            label="Pending orders"
-            value={String(pendingOrders)}
-            highlight={pendingOrders > 0}
+            label="Pending menu items"
+            value={String(pendingMenu)}
+            highlight={pendingMenu > 0}
           />
-          <Stat label="Gross value" value={formatPrice(gross)} />
+          <Stat
+            label="Subscription revenue"
+            value={formatPrice(subscriptionRevenue)}
+          />
         </div>
       )}
 

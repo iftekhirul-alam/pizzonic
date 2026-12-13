@@ -123,6 +123,28 @@ export type ApiVendorProfile = {
   updatedAt: string
 }
 
+export type TransactionStatus = "pending" | "succeeded" | "failed" | "refunded"
+
+/** Immutable vendor subscription transaction recorded from Stripe events. */
+export type ApiTransaction = {
+  id: string
+  vendorId: string
+  plan: VendorPlan
+  amount: number
+  currency: string
+  stripeSessionId: string
+  stripeSubscriptionId: string | null
+  status: TransactionStatus
+  createdAt: string
+  updatedAt: string
+  vendor?: {
+    id: string
+    name: string
+    email: string
+    restaurantName: string | null
+  }
+}
+
 export type PaginationMeta = {
   page: number
   limit: number
@@ -283,9 +305,9 @@ export async function getPizza(idOrSlug: string): Promise<ApiPizza> {
   return data
 }
 
-export function formatPrice(price: number) {
+export function formatPrice(price: number, currency = "USD") {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
+    currency: currency.toUpperCase(),
   }).format(price)
 }
