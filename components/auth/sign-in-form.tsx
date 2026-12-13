@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { primaryRole } from "@/lib/auth-types"
@@ -34,7 +35,9 @@ export function SignInForm({ next }: { next?: string }) {
       })
 
       if (authError) {
-        setError(authError.message ?? "Invalid email or password.")
+        const message = authError.message ?? "Invalid email or password."
+        setError(message)
+        toast.error(message)
         return
       }
 
@@ -52,14 +55,16 @@ export function SignInForm({ next }: { next?: string }) {
       }
 
       setSuccess("Signed in successfully. Redirecting…")
+      toast.success("Signed in successfully.")
       // The session store updates immediately; refreshing lets Server
       // Components (which cannot see the cookie change) re-render too.
       router.push(target)
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setPending(false)
     }

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Check, Loader2, X } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-client"
 import type { ApiVendorApplication } from "@/lib/api"
@@ -44,17 +45,24 @@ export function VendorApplicationReview({
         | null
 
       if (!response.ok) {
-        setError(
+        const message =
           payload?.error?.message ?? "Could not update this application."
-        )
+        setError(message)
+        toast.error(message)
         return
       }
 
+      toast.success(
+        status === "approved"
+          ? `Approved ${application.restaurantName} as a vendor.`
+          : `Rejected application for ${application.restaurantName}.`
+      )
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(null)
     }

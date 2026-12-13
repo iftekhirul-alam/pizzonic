@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, Clock3, Loader2, XCircle } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { ButtonLink } from "@/components/ui/button-link"
@@ -130,7 +131,9 @@ export function VendorApplicationForm({
     const clientErrors = validateApplication(body)
     if (Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors)
-      setError("Please fix the highlighted fields below.")
+      const message = "Please fix the highlighted fields below."
+      setError(message)
+      toast.error(message)
       return
     }
 
@@ -153,14 +156,17 @@ export function VendorApplicationForm({
         )
         setError(parsed.message)
         setFieldErrors(parsed.fieldErrors)
+        toast.error(parsed.message)
         return
       }
 
+      toast.success("Vendor application submitted for review!")
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setPending(false)
     }

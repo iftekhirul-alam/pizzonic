@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Banknote, CreditCard, Loader2, ShoppingBag } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -52,22 +53,30 @@ export function OrderForm({
   const duplicateForDate = activeDeliveryDates.includes(deliveryDate)
   const total = Math.round(pizza.price * quantity * 100) / 100
 
+  React.useEffect(() => {
+    if (cancelled) {
+      toast.info("Stripe checkout was cancelled — your order was not placed.")
+    }
+  }, [cancelled])
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
     setSuccess(null)
 
     if (duplicateForDate) {
-      setError(
-        `You already have an active order for ${pizza.name} on ${deliveryDate}. Cancel it or pick another delivery date.`
-      )
+      const message = `You already have an active order for ${pizza.name} on ${deliveryDate}. Cancel it or pick another delivery date.`
+      setError(message)
+      toast.error(message)
       return
     }
 
     const form = new FormData(event.currentTarget)
     const address = String(form.get("address") ?? "").trim()
     if (address.length < 5) {
-      setError("Enter a delivery address (at least 5 characters).")
+      const message = "Enter a delivery address (at least 5 characters)."
+      setError(message)
+      toast.error(message)
       return
     }
 
@@ -94,9 +103,12 @@ export function OrderForm({
           | null
 
         if (!response.ok || !payload?.data?.url) {
-          setError(
-            extractApiError(payload, "Could not start Stripe checkout.").message
-          )
+          const message = extractApiError(
+            payload,
+            "Could not start Stripe checkout."
+          ).message
+          setError(message)
+          toast.error(message)
           setPending(false)
           return
         }
@@ -116,20 +128,25 @@ export function OrderForm({
         | null
 
       if (!response.ok || !payload?.data) {
-        setError(
-          extractApiError(payload, "Could not place your order.").message
-        )
+        const message = extractApiError(
+          payload,
+          "Could not place your order."
+        ).message
+        setError(message)
+        toast.error(message)
         setPending(false)
         return
       }
 
       setSuccess("Order placed successfully! Redirecting to order details…")
+      toast.success("Order placed successfully!")
       router.push(`/orders/${payload.data.id}`)
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
       setPending(false)
     }
   }

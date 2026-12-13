@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Check, Crown, Loader2, Sparkles } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -50,6 +51,12 @@ export function SubscriptionPanel({
   const isPremium = profile.plan === "premium"
 
   React.useEffect(() => {
+    if (checkoutStatus === "cancelled") {
+      toast.info("Stripe checkout was cancelled — your plan was not changed.")
+    }
+  }, [checkoutStatus])
+
+  React.useEffect(() => {
     if (checkoutStatus !== "success" || !sessionId || isPremium) {
       return
     }
@@ -66,22 +73,28 @@ export function SubscriptionPanel({
         if (!active) return
 
         if (!response.ok) {
-          setError(
-            extractApiError(payload, "Could not confirm your Premium payment.")
-              .message
-          )
+          const message = extractApiError(
+            payload,
+            "Could not confirm your Premium payment."
+          ).message
+          setError(message)
+          toast.error(message)
           return
         }
 
-        setNotice("Welcome to Vendor Premium! Unlimited menu items unlocked.")
+        const successMessage =
+          "Welcome to Vendor Premium! Unlimited menu items unlocked."
+        setNotice(successMessage)
+        toast.success(successMessage)
         router.replace("/vendor#subscription")
         router.refresh()
       })
       .catch(() => {
         if (active) {
-          setError(
+          const message =
             "Could not reach the server. Is pizzonic-server running on port 8000?"
-          )
+          setError(message)
+          toast.error(message)
         }
       })
       .finally(() => {
@@ -108,18 +121,22 @@ export function SubscriptionPanel({
         | null
 
       if (!response.ok || !payload?.data?.url) {
-        setError(
-          extractApiError(payload, "Could not start Stripe checkout.").message
-        )
+        const message = extractApiError(
+          payload,
+          "Could not start Stripe checkout."
+        ).message
+        setError(message)
+        toast.error(message)
         setPending(null)
         return
       }
 
       window.location.href = payload.data.url
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
       setPending(null)
     }
   }
@@ -139,16 +156,25 @@ export function SubscriptionPanel({
       const payload = (await response.json().catch(() => null)) as ApiErrorPayload
 
       if (!response.ok) {
-        setError(extractApiError(payload, "Could not cancel your plan.").message)
+        const message = extractApiError(
+          payload,
+          "Could not cancel your plan."
+        ).message
+        setError(message)
+        toast.error(message)
         return
       }
 
-      setNotice("Premium subscription cancelled. You are now on the Free plan.")
+      const cancelledMessage =
+        "Premium subscription cancelled. You are now on the Free plan."
+      setNotice(cancelledMessage)
+      toast.success(cancelledMessage)
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setPending(null)
     }

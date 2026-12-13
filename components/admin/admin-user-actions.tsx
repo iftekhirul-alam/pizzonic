@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-client"
 import type { ApiAdminUser } from "@/lib/api"
@@ -51,15 +52,25 @@ export function AdminUserActions({
         | null
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Could not update this account.")
+        const message =
+          payload?.error?.message ?? "Could not update this account."
+        setError(message)
+        toast.error(message)
         return
       }
 
+      const actionMessages: Record<string, string> = {
+        ban: `Banned ${user.email}.`,
+        unban: `Restored access for ${user.email}.`,
+        demote: `Moved ${user.name} back to customer.`,
+      }
+      toast.success(actionMessages[action] ?? "Account updated.")
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(null)
     }

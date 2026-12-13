@@ -3,6 +3,7 @@
 
 import * as React from "react"
 import { ImagePlus, Link2, Loader2, Upload, X } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
@@ -65,9 +66,9 @@ export function ImageInput({
     if (!files || files.length === 0) return
 
     if (multiple && value.length + files.length > MAX_IMAGES) {
-      setError(
-        `You can add up to ${MAX_IMAGES} images. Remove one before adding more.`
-      )
+      const message = `You can add up to ${MAX_IMAGES} images. Remove one before adding more.`
+      setError(message)
+      toast.error(message)
       if (inputRef.current) inputRef.current.value = ""
       return
     }
@@ -111,10 +112,16 @@ export function ImageInput({
       }
 
       commit(uploaded)
-    } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : "Could not upload this image."
+      toast.success(
+        uploaded.length === 1
+          ? "Image uploaded."
+          : `${uploaded.length} images uploaded.`
       )
+    } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Could not upload this image."
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(false)
       if (inputRef.current) inputRef.current.value = ""
@@ -126,20 +133,23 @@ export function ImageInput({
     if (!url) return
 
     if (!/^https:\/\//i.test(url)) {
-      setError("Image URL must start with https://.")
+      const message = "Image URL must start with https://."
+      setError(message)
+      toast.error(message)
       return
     }
 
     if (atMax) {
-      setError(
-        `You can add up to ${MAX_IMAGES} images. Remove one before adding more.`
-      )
+      const message = `You can add up to ${MAX_IMAGES} images. Remove one before adding more.`
+      setError(message)
+      toast.error(message)
       return
     }
 
     setError(null)
     commit([url])
     setUrlDraft("")
+    toast.success("Image URL added.")
   }
 
   function removeAt(index: number) {

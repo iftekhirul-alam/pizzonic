@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-client"
 import type { OrderStatus } from "@/lib/api"
@@ -98,15 +99,28 @@ export function OrderActions({
         | null
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Could not update this order.")
+        const message =
+          payload?.error?.message ?? "Could not update this order."
+        setError(message)
+        toast.error(message)
         return
       }
 
+      const actionMessages: Record<string, string> = {
+        accept: "Order accepted.",
+        reject: "Order rejected.",
+        prepare: "Order marked as preparing.",
+        dispatch: "Order marked as out for delivery.",
+        deliver: "Order marked as delivered.",
+        cancel: "Order cancelled.",
+      }
+      toast.success(actionMessages[action] ?? "Order updated.")
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(null)
     }

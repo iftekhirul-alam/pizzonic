@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Loader2, Store, User } from "lucide-react"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validatePassword } from "@/lib/password"
@@ -54,18 +55,23 @@ export function SignUpForm() {
     setSuccess(null)
 
     if (name.trim().length < 2) {
-      setError("Please enter your full name.")
+      const message = "Please enter your full name."
+      setError(message)
+      toast.error(message)
       return
     }
 
     const passwordError = validatePassword(password)
     if (passwordError) {
       setError(passwordError)
+      toast.error(passwordError)
       return
     }
 
     if (password !== confirm) {
-      setError("Passwords do not match.")
+      const message = "Passwords do not match."
+      setError(message)
+      toast.error(message)
       return
     }
 
@@ -83,17 +89,21 @@ export function SignUpForm() {
       const { error: authError } = await authClient.signUp.email(payload)
 
       if (authError) {
-        setError(authError.message ?? "Could not create your account.")
+        const message = authError.message ?? "Could not create your account."
+        setError(message)
+        toast.error(message)
         return
       }
 
       setSuccess("Account created successfully! Redirecting to your dashboard…")
+      toast.success("Account created! Welcome to Pizzonic.")
       router.push(dashboardPathFor(role))
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setPending(false)
     }

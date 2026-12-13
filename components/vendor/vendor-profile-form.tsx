@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-client"
 import {
@@ -45,16 +46,23 @@ export function VendorProfileForm({ profile }: { profile: ApiVendorProfile }) {
       const payload = (await response.json().catch(() => null)) as ApiErrorPayload
 
       if (!response.ok) {
-        setError(extractApiError(payload, "Could not save your profile.").message)
+        const message = extractApiError(
+          payload,
+          "Could not save your profile."
+        ).message
+        setError(message)
+        toast.error(message)
         return
       }
 
       setSaved(true)
+      toast.success("Restaurant profile saved.")
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setPending(false)
     }

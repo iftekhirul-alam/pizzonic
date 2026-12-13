@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { ButtonLink } from "@/components/ui/button-link"
 import { extractApiError, type ApiErrorPayload, type ApiOrder } from "@/lib/api"
@@ -42,24 +43,28 @@ export function StripeCheckoutVerify({ sessionId }: { sessionId: string }) {
 
         const id = payload?.data?.order?.id
         if (!response.ok || !id) {
-          setError(
-            extractApiError(payload, "Could not confirm your Stripe payment.")
-              .message
-          )
+          const message = extractApiError(
+            payload,
+            "Could not confirm your Stripe payment."
+          ).message
+          setError(message)
+          toast.error(message)
           setStatus("error")
           return
         }
 
         setOrderId(id)
         setStatus("done")
+        toast.success("Payment confirmed! Order sent to the kitchen.")
         router.replace(`/orders/${id}`)
         router.refresh()
       })
       .catch(() => {
         if (!active) return
-        setError(
+        const message =
           "Could not reach the server. Is pizzonic-server running on port 8000?"
-        )
+        setError(message)
+        toast.error(message)
         setStatus("error")
       })
 

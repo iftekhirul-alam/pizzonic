@@ -15,6 +15,7 @@ import {
   X,
   XCircle,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { apiFetch } from "@/lib/api-client"
 import {
@@ -121,7 +122,9 @@ export function VendorMenuManager({
     setError(null)
 
     if (!isAdmin && images.length === 0) {
-      setError("Add at least one image for this menu item.")
+      const message = "Add at least one image for this menu item."
+      setError(message)
+      toast.error(message)
       return
     }
 
@@ -158,18 +161,31 @@ export function VendorMenuManager({
       const payload = (await response.json().catch(() => null)) as ApiErrorPayload
 
       if (!response.ok) {
-        setError(extractApiError(payload, "Could not save this menu item.").message)
+        const message = extractApiError(
+          payload,
+          "Could not save this menu item."
+        ).message
+        setError(message)
+        toast.error(message)
         return
       }
 
+      toast.success(
+        editing
+          ? "Menu item updated."
+          : isAdmin
+            ? "Menu item published."
+            : "Menu item submitted for admin review."
+      )
       closeForm()
       router.refresh()
     } catch (caught) {
-      setError(
+      const message =
         caught instanceof Error
           ? caught.message
           : "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(null)
     }
@@ -198,17 +214,26 @@ export function VendorMenuManager({
       const payload = (await response.json().catch(() => null)) as ApiErrorPayload
 
       if (!response.ok) {
-        setError(
-          extractApiError(payload, "Could not update this menu item.").message
-        )
+        const message = extractApiError(
+          payload,
+          "Could not update this menu item."
+        ).message
+        setError(message)
+        toast.error(message)
         return
       }
 
+      toast.success(
+        status === "approved"
+          ? `"${pizza.name}" approved and published.`
+          : `"${pizza.name}" rejected.`
+      )
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(null)
     }
@@ -238,15 +263,20 @@ export function VendorMenuManager({
         | null
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Could not delete this menu item.")
+        const message =
+          payload?.error?.message ?? "Could not delete this menu item."
+        setError(message)
+        toast.error(message)
         return
       }
 
+      toast.success(`"${pizza.name}" deleted.`)
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(null)
     }

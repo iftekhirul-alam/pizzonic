@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { KeyRound, Laptop, Loader2, LogOut, User } from "lucide-react"
+import { toast } from "sonner"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { ImageInput } from "@/components/images/image-input"
@@ -78,12 +79,16 @@ function PersonalDetailsSection({ user }: { user: AuthUser }) {
     const trimmedImage = image.trim()
 
     if (trimmedName.length < 2) {
-      setError("Name must be at least 2 characters.")
+      const message = "Name must be at least 2 characters."
+      setError(message)
+      toast.error(message)
       return
     }
 
     if (trimmedImage && !/^https?:\/\//i.test(trimmedImage)) {
-      setError("Avatar URL must start with http:// or https://.")
+      const message = "Avatar URL must start with http:// or https://."
+      setError(message)
+      toast.error(message)
       return
     }
 
@@ -95,17 +100,21 @@ function PersonalDetailsSection({ user }: { user: AuthUser }) {
       })
 
       if (authError) {
-        setError(authError.message ?? "Could not update your profile.")
+        const message = authError.message ?? "Could not update your profile."
+        setError(message)
+        toast.error(message)
         return
       }
 
       await refetch()
       setSaved(true)
+      toast.success("Profile details saved.")
       router.refresh()
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setPending(false)
     }
@@ -230,16 +239,21 @@ function PasswordSection() {
     setSaved(false)
 
     if (!currentPassword) {
-      setError("Enter your current password.")
+      const message = "Enter your current password."
+      setError(message)
+      toast.error(message)
       return
     }
     const passwordError = validatePassword(newPassword)
     if (passwordError) {
       setError(passwordError)
+      toast.error(passwordError)
       return
     }
     if (newPassword !== confirmPassword) {
-      setError("New passwords do not match.")
+      const message = "New passwords do not match."
+      setError(message)
+      toast.error(message)
       return
     }
 
@@ -252,7 +266,9 @@ function PasswordSection() {
       })
 
       if (authError) {
-        setError(authError.message ?? "Could not change your password.")
+        const message = authError.message ?? "Could not change your password."
+        setError(message)
+        toast.error(message)
         return
       }
 
@@ -260,10 +276,12 @@ function PasswordSection() {
       setNewPassword("")
       setConfirmPassword("")
       setSaved(true)
+      toast.success("Password updated.")
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
     } finally {
       setPending(false)
     }
@@ -425,12 +443,17 @@ function SessionsSection() {
     try {
       const { error: authError } = await authClient.revokeSession({ token })
       if (authError) {
-        setError(authError.message ?? "Could not revoke session.")
+        const message = authError.message ?? "Could not revoke session."
+        setError(message)
+        toast.error(message)
         return
       }
+      toast.success("Session revoked.")
       await loadSessions()
     } catch {
-      setError("Could not reach the server.")
+      const message = "Could not reach the server."
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(null)
     }
@@ -442,12 +465,18 @@ function SessionsSection() {
     try {
       const { error: authError } = await authClient.revokeOtherSessions()
       if (authError) {
-        setError(authError.message ?? "Could not sign out other devices.")
+        const message =
+          authError.message ?? "Could not sign out other devices."
+        setError(message)
+        toast.error(message)
         return
       }
+      toast.success("Signed out of all other devices.")
       await loadSessions()
     } catch {
-      setError("Could not reach the server.")
+      const message = "Could not reach the server."
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(null)
     }

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { GoogleIcon } from "@/components/brand/google-icon"
 import { Button } from "@/components/ui/button"
@@ -41,18 +42,19 @@ export function GoogleAuthButton({
           authError.code === "PROVIDER_NOT_FOUND" ||
           /provider not found/i.test(authError.message ?? "")
 
-        setError(
-          notConfigured
-            ? "Google sign-in isn't configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to pizzonic-server/.env.local, then restart the server."
-            : (authError.message ?? "Could not start Google sign-in.")
-        )
+        const message = notConfigured
+          ? "Google sign-in isn't configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to pizzonic-server/.env.local, then restart the server."
+          : (authError.message ?? "Could not start Google sign-in.")
+        setError(message)
+        toast.error(message)
         setPending(false)
       }
       // On success the browser leaves this page for Google.
     } catch {
-      setError(
+      const message =
         "Could not reach the server. Is pizzonic-server running on port 8000?"
-      )
+      setError(message)
+      toast.error(message)
       setPending(false)
     }
   }

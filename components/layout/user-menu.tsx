@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 import {
   ChevronDown,
   LayoutDashboard,
@@ -42,6 +43,7 @@ export function UserMenu({ user }: { user: AuthUser }) {
 
   async function handleSignOut() {
     await signOut()
+    toast.success("Signed out.")
     router.push("/")
     router.refresh()
   }
