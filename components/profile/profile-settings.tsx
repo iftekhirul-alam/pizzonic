@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { KeyRound, Laptop, Loader2, LogOut, User } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { ImageInput } from "@/components/images/image-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -175,16 +176,13 @@ function PersonalDetailsSection({ user }: { user: AuthUser }) {
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="profile-image">Avatar URL (optional)</Label>
-          <Input
-            id="profile-image"
-            type="url"
-            value={image}
-            onChange={(event) => setImage(event.target.value)}
-            placeholder="https://example.com/avatar.jpg"
-          />
-        </div>
+        <ImageInput
+          id="profile-image"
+          label="Profile photo (optional)"
+          value={image ? [image] : []}
+          onChange={(urls) => setImage(urls[0] ?? "")}
+          description="Upload a file to ImgBB or paste an image URL. Leave empty to show your initials."
+        />
 
         <Button type="submit" disabled={pending}>
           {pending ? <Loader2 className="animate-spin" /> : null}

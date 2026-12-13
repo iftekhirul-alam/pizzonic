@@ -12,7 +12,6 @@ import {
   Plus,
   Sparkles,
   Trash2,
-  Upload,
   X,
   XCircle,
 } from "lucide-react"
@@ -28,6 +27,7 @@ import {
   type VendorPlan,
 } from "@/lib/api"
 import { FREE_MENU_LIMIT } from "@/lib/plans"
+import { ImageInput } from "@/components/images/image-input"
 import { Button } from "@/components/ui/button"
 import { ButtonLink } from "@/components/ui/button-link"
 import { Input } from "@/components/ui/input"
@@ -85,18 +85,27 @@ export function VendorMenuManager({
   const [editing, setEditing] = React.useState<ApiPizza | null>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [images, setImages] = React.useState<string[]>([])
 
   const usedItems = pizzas.filter((pizza) => pizza.status !== "rejected").length
   const atLimit = menuLimit !== null && usedItems >= menuLimit
 
   function openCreate() {
     setEditing(null)
+    setImages([])
     setError(null)
     setFormOpen(true)
   }
 
   function openEdit(pizza: ApiPizza) {
     setEditing(pizza)
+    setImages(
+      pizza.images.length > 0
+        ? pizza.images
+        : pizza.imageUrl
+          ? [pizza.imageUrl]
+          : []
+    )
     setError(null)
     setFormOpen(true)
   }
@@ -104,71 +113,22 @@ export function VendorMenuManager({
   function closeForm() {
     setFormOpen(false)
     setEditing(null)
-  }
-
-  async function uploadFiles(files: File[]) {
-    const urls: string[] = []
-
-    for (const file of files) {
-      const data = new FormData()
-      data.set("file", file)
-
-      const response = await fetch(`${API_URL}/api/uploads`, {
-        method: "POST",
-        credentials: "include",
-        body: data,
-      })
-
-      const payload = (await response.json().catch(() => null)) as
-        | { data?: { url?: string }; error?: { message?: string } }
-        | null
-
-      if (!response.ok || !payload?.data?.url) {
-        throw new Error(
-          payload?.error?.message ??
-            "Could not upload the image. Add IMGBB_API_KEY to the server environment."
-        )
-      }
-
-      urls.push(payload.data.url)
-    }
-
-    return urls
+    setImages([])
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+
+    if (!isAdmin && images.length === 0) {
+      setError("Add at least one image for this menu item.")
+      return
+    }
+
     setBusy("save")
 
-    const form = new FormData(event.currentTarget)
-    const fileInput = form.get("images")
-
     try {
-      const files =
-        fileInput instanceof File && fileInput.size > 0
-          ? [fileInput]
-          : []
-
-      // A multi-file picker hands us more than one entry; FormData only keeps
-      // the first, so read the element directly.
-      const element = event.currentTarget.elements.namedItem(
-        "images"
-      ) as HTMLInputElement | null
-      const picked = element?.files ? Array.from(element.files) : []
-
-      const uploaded =
-        files.length > 0 || picked.length > 0
-          ? await uploadFiles(picked.length > 0 ? picked : files)
-          : []
-
-      const images =
-        uploaded.length > 0 ? uploaded : (editing?.images ?? [])
-
-      if (!isAdmin && images.length === 0) {
-        setError("Upload at least one image for this menu item.")
-        return
-      }
+      const form = new FormData(event.currentTarget)
 
       const body = {
         name: String(form.get("name") ?? ""),
@@ -419,44 +379,16 @@ export function VendorMenuManager({
             </div>
           </div>
 
-          <div className="mt-4 space-y-2">
-            <Label htmlFor="images">
-              Item image{editing?.images.length ? " (upload to replace)" : ""}
-            </Label>
-            <label
-              htmlFor="images"
-              className="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-input px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-ring"
-            >
-              <Upload className="size-4 shrink-0" aria-hidden="true" />
-              <span>
-                {editing?.images.length
-                  ? "Choose new images to replace the current ones."
-                  : "Choose a JPG/PNG file. Uploaded to ImgBB."}
-              </span>
-            </label>
-            <input
-              id="images"
-              name="images"
-              type="file"
-              accept="image/*"
+          <div className="mt-4">
+            <ImageInput
+              id="menu-images"
+              label="Item images"
+              value={images}
+              onChange={setImages}
               multiple
-              required={!editing && !isAdmin}
-              className="sr-only"
+              required={!isAdmin}
+              description="Upload files to ImgBB or paste an image URL. The first image becomes the card thumbnail."
             />
-            {editing?.images.length ? (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {editing.images.map((image) => (
-                  <Image
-                    key={image}
-                    src={image}
-                    alt={`${editing.name} preview`}
-                    width={72}
-                    height={72}
-                    className="size-18 rounded-md border object-cover"
-                  />
-                ))}
-              </div>
-            ) : null}
           </div>
 
           <div className="mt-4 space-y-2">
